@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StadiumIQ | Digital Twin Ops</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #04101d;
+            --bg-shell: #071628;
+            --bg-panel: rgba(9, 20, 38, 0.92);
+            --bg-soft: rgba(12, 28, 52, 0.76);
+            --line: rgba(120, 195, 255, 0.15);
+            --line-strong: rgba(120, 195, 255, 0.26);
+            --text-main: #f4f8fb;
+            --text-soft: rgba(244, 248, 251, 0.68);
+            --cyan: #50c7ff;
+            --cyan-soft: #98ddff;
+            --orange: #ff8a47;
+            --amber: #ffc35c;
+            --green: #42f59e;
+            --red: #ff5d52;
+            --ink: #050a12;
+            --font-main: "Rajdhani", sans-serif;
+            --font-mono: "Space Mono", monospace;
+            --venue-accent: #50c7ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: var(--font-main);
+            color: var(--text-main);
+            background:
+                radial-gradient(circle at 18% 10%, rgba(80, 199, 255, 0.16), transparent 25%),
+                radial-gradient(circle at 85% 16%, rgba(255, 138, 71, 0.14), transparent 24%),
+                linear-gradient(145deg, #020912 0%, #04101d 28%, #07182c 100%);
+        }
+
+        button,
+        input,
+        textarea {
+            font: inherit;
+        }
+
+        .shell {
+            height: 100vh;
+            display: grid;
+            grid-template-rows: 74px 1fr 132px;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--line);
+            box-shadow: 0 18px 38px rgba(0, 0, 0, 0.24);
+            backdrop-filter: blur(16px);
+        }
+
+        header {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 16px;
+            padding: 18px 22px 12px;
+            border-bottom: 1px solid rgba(120, 195, 255, 0.08);
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .brand-mark {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background:
+                linear-gradient(145deg, rgba(80, 199, 255, 0.22), rgba(255, 138, 71, 0.18)),
+                rgba(8, 18, 34, 0.9);
+            border: 1px solid rgba(120, 195, 255, 0.18);
+            display: grid;
+            place-items: center;
+            box-shadow: 0 0 24px rgba(80, 199, 255, 0.14);
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .brand-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .brand-copy h1 {
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: 3px;
+        }
+
+        .brand-copy p {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-soft);
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+        }
+
+        .top-metrics {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .top-chip {
+            min-width: 148px;
+            padding: 10px 14px;
+            background: linear-gradient(180deg, rgba(13, 30, 55, 0.92), rgba(8, 18, 32, 0.92));
+            border: 1px solid rgba(120, 195, 255, 0.12);
+            border-radius: 14px;
+        }
+
+        .chip-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-soft);
+        }
+
+        .chip-value {
+            margin-top: 5px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr) 320px;
+            gap: 16px;
+            padding: 16px 18px 0;
+            min-height: 0;
+        }
+
+        .left-panel,
+        .right-panel {
+            display: grid;
+            gap: 14px;
+            min-height: 0;
+        }
+
+        .left-panel {
+            grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        .right-panel {
+            grid-template-rows: repeat(6, auto);
+            align-content: start;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .panel-card {
+            background: linear-gradient(180deg, rgba(12, 25, 48, 0.96), rgba(8, 18, 34, 0.96));
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 16px;
+        }
+
+        .section-kicker {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-soft);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 12px;
+        }
+
+        .overview-blurb {
+            color: var(--text-soft);
+            line-height: 1.35;
+            font-size: 14px;
+        }
+
+        .venue-list {
+            display: grid;
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .venue-card {
+            border-radius: 18px;
+            padding: 14px 15px;
+            background: linear-gradient(180deg, rgba(10, 22, 39, 0.98), rgba(7, 15, 28, 0.98));
+            border: 1px solid rgba(120, 195, 255, 0.08);
+            cursor: pointer;
+            transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+
+        .venue-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(120, 195, 255, 0.22);
+            box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
+        }
+
+        .venue-card.active {
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 18px 30px rgba(0, 0, 0, 0.28);
+            background:
+                linear-gradient(180deg, rgba(17, 31, 55, 0.98), rgba(9, 18, 33, 0.98)),
+                linear-gradient(90deg, rgba(80, 199, 255, 0.08), transparent);
+        }
+
+        .venue-topline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .venue-name {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .venue-status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 14px currentColor;
+        }
+
+        .venue-meta {
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+            color: var(--text-soft);
+        }
+
+        .venue-phase {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .venue-occ {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .venue-foot {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--text-soft);
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .center-panel {
+            position: relative;
+            overflow: hidden;
+            border-radius: 28px;
+            border: 1px solid var(--line-strong);
+            background:
+                radial-gradient(circle at 50% 18%, rgba(80, 199, 255, 0.16), transparent 38%),
+                linear-gradient(180deg, rgba(7, 16, 29, 0.45), rgba(2, 8, 15, 0.85)),
+                rgba(5, 12, 22, 0.98);
+        }
+
+        #three-container {
+            position: absolute;
+            inset: 0;
+        }
+
+        .hud-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .hud-stats {
+            padding: 14px 16px;
+            min-width: 220px;
+            border-radius: 18px;
+            background: rgba(4, 11, 20, 0.74);
+            border: 1px solid rgba(120, 195, 255, 0.14);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 20px 32px rgba(0, 0, 0, 0.22);
+        }
+
+        .hud-stats .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            letter-spacing: 0.6px;
+            color: var(--text-soft);
+        }
+
+        .hud-stats .row span:last-child {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        .hud-cluster {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .risk-pill,
+        .phase-pill {
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            background: rgba(4, 11, 20, 0.72);
+            border: 1px solid rgba(120, 195, 255, 0.14);
+        }
+
+        .phase-pill {
+            color: var(--cyan-soft);
+        }
+
+        .venue-badge {
+            align-self: center;
+            width: min(72%, 720px);
+            padding: 18px 24px;
+            border-radius: 22px;
+            background: rgba(4, 11, 20, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            text-align: center;
+            box-shadow: 0 24px 40px rgba(0, 0, 0, 0.22);
+            pointer-events: auto;
+        }
+
+        .drag-holder {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 140px;
+            background: rgba(4, 11, 20, 0.82);
+            border: 1px solid rgba(120, 195, 255, 0.25);
+            border-right: none;
+            border-radius: 6px 0 0 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            pointer-events: auto;
+            cursor: ns-resize;
+            box-shadow: -8px 0 24px rgba(0,0,0,0.6);
+            backdrop-filter: blur(12px);
+            user-select: none;
+            transition: background 0.2s, border-color 0.2s;
+            z-index: 100;
+        }
+
+        .drag-holder:hover {
+            border-color: var(--amber);
+            background: rgba(4, 11, 20, 0.95);
+        }
+
+        .drag-holder .grip-line {
+            width: 14px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 2px;
+        }
+        
+        .drag-holder .grip-line:nth-child(2) { opacity: 0.7 }
+        .drag-holder .grip-line:nth-child(3) { opacity: 1.0 }
+        
+        .drag-holder span {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-soft);
+            margin-top: 12px;
+            pointer-events: none;
+            letter-spacing: 2px;
+        }
+
+        .badge-title {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .badge-meta {
+            margin-top: 6px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-soft);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .badge-subline {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--text-soft);
+        }
+
+        .scan-line {
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            height: 2px;
+            top: 28%;
+            background: linear-gradient(90deg, transparent, rgba(80, 199, 255, 0.7), transparent);
+            box-shadow: 0 0 18px rgba(80, 199, 255, 0.6);
+            animation: scan 8s ease-in-out infinite;
+        }
+
+        @keyframes scan {
+            0%, 100% {
+                transform: translateY(-18vh);
+                opacity: 0.2;
+            }
+            50% {
+                transform: translateY(23vh);
+                opacity: 1;
+            }
+        }
+
+        .stat-card {
+            border-radius: 18px;
+            padding: 16px;
+            background: linear-gradient(180deg, rgba(12, 26, 49, 0.94), rgba(7, 16, 29, 0.94));
+            border: 1px solid rgba(120, 195, 255, 0.1);
+        }
+
+        .stat-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.1px;
+            color: var(--text-soft);
+        }
+
+        .stat-value {
+            margin-top: 8px;
+            font-size: 34px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .stat-sub {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--text-soft);
+            line-height: 1.3;
+        }
+
+        .progress {
+            position: relative;
+            margin-top: 14px;
+            height: 9px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .progress-fill {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 0;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--venue-accent), rgba(255, 255, 255, 0.75));
+            transition: width 0.5s ease;
+        }
+
+        .feature-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .feature-tag {
+            padding: 7px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            color: var(--text-main);
+            background: rgba(80, 199, 255, 0.08);
+            border: 1px solid rgba(80, 199, 255, 0.14);
+        }
+
+        .zone-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .zone-cell {
+            border-radius: 14px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .zone-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-soft);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .zone-value {
+            margin-top: 6px;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .action-btns {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .action-btn {
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(120, 195, 255, 0.14);
+            background: linear-gradient(180deg, rgba(80, 199, 255, 0.14), rgba(80, 199, 255, 0.06));
+            color: var(--text-main);
+            letter-spacing: 0.7px;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(120, 195, 255, 0.28);
+            background: linear-gradient(180deg, rgba(80, 199, 255, 0.2), rgba(80, 199, 255, 0.08));
+        }
+
+        .action-btn.alert {
+            background: linear-gradient(180deg, rgba(255, 93, 82, 0.16), rgba(255, 93, 82, 0.08));
+            border-color: rgba(255, 93, 82, 0.18);
+        }
+
+        footer {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 16px;
+            padding: 14px 18px 18px;
+        }
+
+        .map-card,
+        .ticker-card {
+            border-radius: 24px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .map-card {
+            padding: 14px;
+            background: linear-gradient(180deg, rgba(11, 24, 44, 0.94), rgba(6, 14, 25, 0.94));
+            border: 1px solid rgba(120, 195, 255, 0.12);
+        }
+
+        #india-map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-label {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-soft);
+            text-transform: uppercase;
+            letter-spacing: 1.1px;
+        }
+
+        .ticker-card {
+            background:
+                linear-gradient(180deg, rgba(12, 26, 49, 0.92), rgba(6, 14, 25, 0.96)),
+                rgba(7, 16, 29, 0.94);
+            border: 1px solid rgba(120, 195, 255, 0.12);
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .ticker-head {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--text-soft);
+            margin-bottom: 10px;
+        }
+
+        .ticker-wrap {
+            position: relative;
+            overflow: hidden;
+            height: 28px;
+        }
+
+        .ticker-track {
+            position: absolute;
+            left: 0;
+            white-space: nowrap;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1.3px;
+            color: var(--text-main);
+            animation: ticker 34s linear infinite;
+        }
+
+        @keyframes ticker {
+            from {
+                transform: translateX(0);
+            }
+            to {
+                transform: translateX(-50%);
+            }
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 7, 14, 0.74);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            z-index: 60;
+            backdrop-filter: blur(12px);
+        }
+
+        .modal {
+            width: min(940px, 100%);
+            max-height: 88vh;
+            overflow-y: auto;
+            border-radius: 24px;
+            border: 1px solid rgba(120, 195, 255, 0.16);
+            background: linear-gradient(180deg, rgba(11, 24, 44, 0.98), rgba(6, 14, 25, 0.98));
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.36);
+            padding: 22px;
+        }
+
+        .modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .modal-title {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .modal-sub {
+            margin-top: 6px;
+            font-size: 14px;
+            color: var(--text-soft);
+        }
+
+        .modal-close {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 1px solid rgba(120, 195, 255, 0.16);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        .modal-grid {
+            display: grid;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .modal-grid.cards {
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        }
+
+        .data-card {
+            border-radius: 18px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .data-card h4 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .small-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-soft);
+            margin-top: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+        }
+
+        th,
+        td {
+            padding: 14px 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 14px;
+        }
+
+        th {
+            font-family: var(--font-mono);
+            color: var(--text-soft);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 10px;
+        }
+
+        .mini-bar {
+            position: relative;
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .mini-bar span {
+            position: absolute;
+            inset: 0 auto 0 0;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--venue-accent), rgba(255, 255, 255, 0.72));
+        }
+
+        .note {
+            margin-top: 18px;
+            color: var(--text-soft);
+            line-height: 1.5;
+            font-size: 14px;
+        }
+
+        .toast {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            width: min(360px, calc(100vw - 32px));
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(30, 10, 10, 0.98), rgba(15, 6, 6, 0.98));
+            border: 1px solid rgba(255, 93, 82, 0.24);
+            box-shadow: 0 26px 46px rgba(0, 0, 0, 0.34);
+            padding: 16px;
+            transform: translateY(20px);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.26s ease, opacity 0.26s ease;
+            z-index: 70;
+        }
+
+        .toast.active {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #ffc1bc;
+        }
+
+        .toast-body {
+            margin-top: 10px;
+            line-height: 1.45;
+            font-size: 14px;
+        }
+
+        .loading-state,
+        .empty-state {
+            color: var(--text-soft);
+            font-size: 14px;
+            line-height: 1.45;
+        }
+
+        .scroll-custom::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .scroll-custom::-webkit-scrollbar-thumb {
+            background: rgba(120, 195, 255, 0.16);
+            border-radius: 999px;
+        }
+
+        @media (max-width: 1240px) {
+            main {
+                grid-template-columns: 240px minmax(0, 1fr) 290px;
+            }
+
+            footer {
+                grid-template-columns: 320px 1fr;
+            }
+        }
+
+        @media (max-width: 980px) {
+            body {
+                overflow: auto;
+            }
+
+            .shell {
+                height: auto;
+                grid-template-rows: auto auto auto;
+            }
+
+            header,
+            main,
+            footer {
+                grid-template-columns: 1fr;
+            }
+
+            main {
+                padding-bottom: 0;
+            }
+
+            .left-panel,
+            .right-panel {
+                grid-template-rows: auto;
+            }
+
+            .center-panel {
+                min-height: 62vh;
+            }
+
+            footer {
+                padding-top: 16px;
+            }
+
+            .map-card {
+                min-height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <header>
+            <div class="brand-row">
+                <div class="brand-mark">SIQ</div>
+                <div class="brand-copy">
+                    <h1>STADIUMIQ DIGITAL TWIN OPS</h1>
+                    <p>Backend-driven crowd fusion, routing, gate allocation, and incident orchestration</p>
+                </div>
+            </div>
+            <div class="top-metrics">
+                <div class="top-chip">
+                    <div class="chip-label">Service</div>
+                    <div class="chip-value" id="service-status">Booting</div>
+                </div>
+                <div class="top-chip">
+                    <div class="chip-label">Venue Count</div>
+                    <div class="chip-value" id="venue-count">0</div>
+                </div>
+                <div class="top-chip">
+                    <div class="chip-label">Scenario Clock</div>
+                    <div class="chip-value" id="scenario-clock">T+0m</div>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <aside class="left-panel">
+                <section class="panel-card">
+                    <div class="section-kicker">Venue Grid</div>
+                    <p class="overview-blurb">Each venue runs its own seeded crowd-state model, match-phase timeline, gate balancing logic, and digital-twin geometry.</p>
+                </section>
+                <section class="venue-list scroll-custom" id="venue-list">
+                    <div class="panel-card loading-state">Loading venues...</div>
+                </section>
+            </aside>
+
+            <section class="center-panel">
+                <div id="three-container"></div>
+                <div class="hud-overlay">
+                    <div class="hud-header">
+                        <div class="hud-stats" id="hud-stats">
+                            <div class="section-kicker">Live Zone Density</div>
+                            <div class="row"><span>Stand A</span><span id="stand-a">0%</span></div>
+                            <div class="row"><span>Stand B</span><span id="stand-b">0%</span></div>
+                            <div class="row"><span>Stand C</span><span id="stand-c">0%</span></div>
+                            <div class="row"><span>Stand D</span><span id="stand-d">0%</span></div>
+                            <div class="row"><span>Stand E</span><span id="stand-e">0%</span></div>
+                            <div class="row"><span>Stand F</span><span id="stand-f">0%</span></div>
+                            <div class="row"><span>Gates Active</span><span id="hud-gates">0</span></div>
+                            <div class="row"><span>BLE Nodes</span><span id="hud-ble">0</span></div>
+                        </div>
+                        <div class="hud-cluster">
+                            <div class="phase-pill" id="phase-pill">PHASE: LOADING</div>
+                            <div class="risk-pill" id="surge-risk-pill">SURGE RISK: STABLE</div>
+                        </div>
+                    </div>
+
+                    <div class="scan-line"></div>
+
+                    <div class="venue-badge">
+                        <div class="badge-title" id="active-venue-name">LOADING DIGITAL TWIN</div>
+                        <div class="badge-meta" id="active-venue-meta">Capacity 0 | Occupancy 0%</div>
+                        <div class="badge-subline" id="active-venue-subline">Waiting for simulation state</div>
+                    </div>
+
+                    <div class="drag-holder" id="y-pan-holder" title="Drag sequentially up/down to adjust stadium elevation">
+                        <div class="grip-line"></div>
+                        <div class="grip-line"></div>
+                        <div class="grip-line"></div>
+                        <span>PULL</span>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="right-panel scroll-custom">
+                <section class="stat-card">
+                    <div class="stat-label">Live Occupancy</div>
+                    <div class="stat-value" id="live-occ-val">0%</div>
+                    <div class="stat-sub" id="live-occ-count">0 / 0</div>
+                    <div class="progress">
+                        <div class="progress-fill" id="live-occ-fill"></div>
+                    </div>
+                </section>
+
+                <section class="stat-card">
+                    <div class="stat-label">Gate Operations</div>
+                    <div class="stat-value" id="active-gates-val">0</div>
+                    <div class="stat-sub" id="gate-wait-sub">Average wait: 0.0m</div>
+                    <div class="action-btns">
+                        <button class="action-btn" onclick="openModal('gates')">Gate Tokens</button>
+                        <button class="action-btn" onclick="openModal('collective')">Collective Routing</button>
+                    </div>
+                </section>
+
+                <section class="stat-card">
+                    <div class="stat-label">BLE Mesh</div>
+                    <div class="stat-value" style="font-size: 24px; color: var(--green);">LIVE</div>
+                    <div class="stat-sub" id="ble-uptime">0 nodes | calibrating</div>
+                </section>
+
+                <section class="stat-card">
+                    <div class="stat-label">Match Status</div>
+                    <div class="stat-value" id="match-status-text" style="font-size: 24px;">Loading</div>
+                    <div class="stat-sub" id="match-substatus-text">Scenario feed connecting</div>
+                </section>
+
+                <section class="stat-card">
+                    <div class="stat-label">Surge Forecast</div>
+                    <div class="stat-value" id="surge-score-val">0</div>
+                    <div class="stat-sub" id="surge-score-sub">No prediction yet</div>
+                    <div class="zone-grid" id="zone-grid">
+                        <div class="zone-cell">
+                            <div class="zone-label">Hot Zone</div>
+                            <div class="zone-value" id="hot-zone-value">-</div>
+                        </div>
+                        <div class="zone-cell">
+                            <div class="zone-label">Timeline Event</div>
+                            <div class="zone-value" id="timeline-event-value">-</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="stat-card">
+                    <div class="stat-label">Twin Signature</div>
+                    <div class="stat-sub">Venue-specific geometry, facade language, roof profile, lights, and backdrop cues are driven by the backend model profile.</div>
+                    <div class="feature-tags" id="signature-features"></div>
+                    <div class="action-btns">
+                        <button class="action-btn" onclick="openModal('food')">Food Court Load</button>
+                        <button class="action-btn alert" onclick="triggerEmergency()">Medical Alert</button>
+                    </div>
+                </section>
+            </aside>
+        </main>
+
+        <footer>
+            <section class="map-card">
+                <div class="map-label">Venue Status Map</div>
+                <svg id="india-map" viewBox="0 0 320 280" aria-label="India venue map">
+                    <defs>
+                        <linearGradient id="mapGlow" x1="0%" x2="100%" y1="0%" y2="100%">
+                            <stop offset="0%" stop-color="rgba(80, 199, 255, 0.12)"></stop>
+                            <stop offset="100%" stop-color="rgba(255, 138, 71, 0.06)"></stop>
+                        </linearGradient>
+                    </defs>
+                    <path d="M128 42 L138 32 L154 38 L165 52 L171 74 L184 84 L188 98 L199 104 L210 100 L216 114 L206 136 L221 155 L216 176 L220 196 L209 212 L198 231 L184 246 L173 261 L157 251 L147 260 L137 244 L126 229 L117 219 L107 214 L97 209 L87 194 L77 179 L71 160 L66 141 L76 124 L71 110 L81 95 L87 79 L101 70 L112 60 Z"
+                        fill="rgba(80, 199, 255, 0.06)"
+                        stroke="rgba(120, 195, 255, 0.24)"
+                        stroke-width="1.2"></path>
+                    <g id="map-dots"></g>
+                </svg>
+            </section>
+
+            <section class="ticker-card">
+                <div class="ticker-head">Live Ops Feed</div>
+                <div class="ticker-wrap">
+                    <div class="ticker-track" id="ticker-content">STADIUMIQ INITIALIZING</div>
+                </div>
+            </section>
+        </footer>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+        <div class="modal scroll-custom" id="modal-content" onclick="event.stopPropagation()"></div>
+    </div>
+
+    <div class="toast" id="emergency-toast">
+        <div class="toast-head">
+            <span>Emergency Alert</span>
+            <span id="toast-time">00:00:00</span>
+        </div>
+        <div class="toast-body" id="toast-msg">Waiting for incident payload.</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const STAND_ORDER = ["A", "B", "C", "D", "E", "F"];
+        const BUCKET_COLORS = {
+            low: 0x39ff7a,
+            medium: 0xffc35c,
+            high: 0xff8a47,
+            critical: 0xff5d52,
+        };
+        const PHASE_COLORS = {
+            warmup: "#98ddff",
+            ingress: "#50c7ff",
+            powerplay: "#ffc35c",
+            "middle-overs": "#ffcb7a",
+            "strategic-timeout": "#ff8a47",
+            "innings-break": "#ff5d52",
+            chase: "#7df0a8",
+            "death-overs": "#ff8a47",
+            egress: "#50c7ff",
+            turnaround: "#98ddff",
+        };
+        const MAP_BOUNDS = {
+            latMin: 8,
+            latMax: 33.5,
+            lonMin: 68,
+            lonMax: 97,
+            xMin: 78,
+            xMax: 232,
+            yMin: 232,
+            yMax: 52,
+        };
+
+        const appState = {
+            venues: [],
+            activeVenueId: null,
+            currentSummary: null,
+            currentVenueState: null,
+            currentModel: null,
+            scene: null,
+            camera: null,
+            renderer: null,
+            twinRoot: null,
+            twinArtifacts: null,
+            animationClock: null,
+            refreshHandle: null,
+            venueHandle: null,
+            stadiumBaseY: -6,
+            drag: { active: false, holderActive: false, startX: 0, startY: 0, rotY: 0, rotX: 0 },
+        };
+
+        async function fetchJson(path, options = {}) {
+            const response = await fetch(path, {
+                headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+                ...options,
+            });
+            if (!response.ok) {
+                throw new Error(`${response.status} ${response.statusText}`);
+            }
+            return response.json();
+        }
+
+        function formatNumber(value) {
+            return Number(value || 0).toLocaleString("en-IN");
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        function projectToMap(lat, lon) {
+            const x =
+                MAP_BOUNDS.xMin +
+                ((lon - MAP_BOUNDS.lonMin) / (MAP_BOUNDS.lonMax - MAP_BOUNDS.lonMin)) *
+                    (MAP_BOUNDS.xMax - MAP_BOUNDS.xMin);
+            const y =
+                MAP_BOUNDS.yMin -
+                ((lat - MAP_BOUNDS.latMin) / (MAP_BOUNDS.latMax - MAP_BOUNDS.latMin)) *
+                    (MAP_BOUNDS.yMin - MAP_BOUNDS.yMax);
+            return { x, y };
+        }
+
+        async function init() {
+            try {
+                const [health, venues] = await Promise.all([fetchJson("/health"), fetchJson("/venues")]);
+                document.getElementById("service-status").textContent = health.service.toUpperCase();
+                document.getElementById("venue-count").textContent = String(venues.length);
+                appState.venues = venues;
+                renderVenueList();
+                renderMapDots();
+                setupThree();
+                if (venues.length > 0) {
+                    await switchVenue(venues[0].id);
+                }
+                setupWebSocket();
+            } catch (error) {
+                renderFatalError(error);
+            }
+        }
+
+        function setupWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/live`;
+            appState.ws = new WebSocket(wsUrl);
+            appState.ws.onmessage = (event) => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    if (payload.type === "tick_update") {
+                        // 1. Update global venue summaries with live data
+                        const vIndex = appState.venues.findIndex(v => v.id === payload.venueId);
+                        if (vIndex > -1) {
+                            appState.venues[vIndex].occupancyPct = payload.state.occupancyPct;
+                            appState.venues[vIndex].matchStatus = payload.state.matchStatus;
+                            appState.venues[vIndex].surgeRisk = payload.state.surgeRisk;
+                            appState.venues[vIndex].currentPhase = payload.state.currentPhase;
+                        }
+
+                        // 2. Drive the active digital twin
+                        if (appState.activeVenueId === payload.venueId) {
+                            appState.currentVenueState = payload.state;
+                            appState.currentModel = payload.model;
+                            
+                            if (appState.currentSummary) {
+                                applyVenueState(appState.currentSummary, payload.state, payload.model, payload.ticker);
+                                applyLiveModelSignals(payload.model);
+                            }
+                            
+                            const risk = payload.state.surgeRisk;
+                            const parking = Math.max(...Object.values(payload.state.parkingLoad || { north: 0 }));
+                            if (payload.surges && payload.surges.length > 0) {
+                                const nearest = payload.surges[0];
+                                document.getElementById("surge-score-sub").innerHTML = `<b>${nearest.event} surge in ${nearest.minutes_until_surge}m</b> | parking ${parking}%`;
+                            } else {
+                                document.getElementById("surge-score-sub").textContent = `${risk} risk | parking load ${parking}%`;
+                            }
+                        }
+                        renderVenueList(); // Update left panel safely
+                    }
+                } catch(e) { console.error("WS error", e); }
+            };
+            appState.ws.onclose = () => {
+                setTimeout(setupWebSocket, 4000);
+            };
+        }
+
+        function renderFatalError(error) {
+            const list = document.getElementById("venue-list");
+            list.innerHTML = `<div class="panel-card empty-state">Unable to reach the StadiumIQ backend. ${escapeHtml(error.message)}</div>`;
+            document.getElementById("ticker-content").textContent =
+                "BACKEND UNAVAILABLE | START THE PYTHON SERVICE WITH `python app.py`";
+        }
+
+        async function refreshVenueSummaries() {
+            try {
+                appState.venues = await fetchJson("/venues");
+                renderVenueList();
+                renderMapDots();
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        async function switchVenue(venueId) {
+            if (appState.activeVenueId === venueId) return;
+            if (appState.twinRoot) {
+                appState.targetTwinScale = 0.001; // Immediately collapse old twin to feel responsive while fetching data
+            }
+            appState.activeVenueId = venueId;
+            highlightActiveVenue();
+            await refreshActiveVenue(true);
+        }
+        window.switchVenue = switchVenue;
+
+        async function refreshActiveVenue(forceRebuild = false) {
+            if (!appState.activeVenueId) {
+                return;
+            }
+
+            try {
+                const venueId = appState.activeVenueId;
+                const [statePayload, modelPayload, tickerPayload] = await Promise.all([
+                    fetchJson(`/venues/${venueId}/state`),
+                    fetchJson(`/venues/${venueId}/model`),
+                    fetchJson(`/venues/${venueId}/ticker`),
+                ]);
+
+                appState.currentVenueState = statePayload;
+                appState.currentModel = modelPayload;
+                appState.currentSummary = appState.venues.find((venue) => venue.id === venueId) || null;
+
+                if (!appState.currentSummary) {
+                    appState.venues = await fetchJson("/venues");
+                    appState.currentSummary = appState.venues.find((venue) => venue.id === venueId) || null;
+                    renderVenueList();
+                    renderMapDots();
+                }
+
+                if (appState.currentSummary) {
+                    applyVenueState(appState.currentSummary, statePayload, modelPayload, tickerPayload);
+                    if (forceRebuild || !appState.twinArtifacts || appState.twinArtifacts.venueId !== venueId) {
+                        buildVenueTwin(appState.currentSummary, modelPayload);
+                    }
+                    applyLiveModelSignals(modelPayload);
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function renderVenueList() {
+            const container = document.getElementById("venue-list");
+            if (!appState.venues.length) {
+                container.innerHTML = `<div class="panel-card empty-state">No venues available.</div>`;
+                return;
+            }
+
+            container.innerHTML = appState.venues
+                .map(
+                    (venue) => `
+                        <article class="venue-card ${venue.id === appState.activeVenueId ? "active" : ""}" onclick="switchVenue('${venue.id}')">
+                            <div class="venue-topline">
+                                <div class="venue-name">${escapeHtml(venue.name)}</div>
+                                <div class="venue-status-dot" style="color:${escapeHtml(venue.statusColor)}; background:${escapeHtml(venue.statusColor)};"></div>
+                            </div>
+                            <div class="venue-meta">
+                                <div>
+                                    <div class="venue-phase">${escapeHtml(venue.matchStatus || "Standby")}</div>
+                                    <div style="font-size:13px;">${escapeHtml(venue.city)} | ${formatNumber(venue.capacity)}</div>
+                                </div>
+                                <div class="venue-occ">${venue.occupancyPct || 0}%</div>
+                            </div>
+                            <div class="venue-foot">
+                                <span>${escapeHtml(venue.currentPhase || "warmup")}</span>
+                                <span>${escapeHtml(venue.surgeRisk || "Stable")} risk</span>
+                            </div>
+                        </article>
+                    `
+                )
+                .join("");
+        }
+
+        function highlightActiveVenue() {
+            document.querySelectorAll(".venue-card").forEach((card) => card.classList.remove("active"));
+            const target = [...document.querySelectorAll(".venue-card")].find((card) =>
+                card.getAttribute("onclick")?.includes(appState.activeVenueId)
+            );
+            if (target) {
+                target.classList.add("active");
+            }
+        }
+
+        function renderMapDots() {
+            const group = document.getElementById("map-dots");
+            group.innerHTML = "";
+            appState.venues.forEach((venue) => {
+                const point = projectToMap(venue.lat, venue.lon);
+                const pulse = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                pulse.setAttribute("cx", point.x.toFixed(1));
+                pulse.setAttribute("cy", point.y.toFixed(1));
+                pulse.setAttribute("r", venue.id === appState.activeVenueId ? "10" : "6");
+                pulse.setAttribute("fill", "none");
+                pulse.setAttribute("stroke", venue.statusColor);
+                pulse.setAttribute("stroke-opacity", "0.45");
+                pulse.setAttribute("stroke-width", "1.4");
+
+                const core = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                core.setAttribute("cx", point.x.toFixed(1));
+                core.setAttribute("cy", point.y.toFixed(1));
+                core.setAttribute("r", venue.id === appState.activeVenueId ? "5.5" : "4");
+                core.setAttribute("fill", venue.statusColor);
+                core.style.cursor = "pointer";
+                core.onclick = () => switchVenue(venue.id);
+
+                const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                label.setAttribute("x", (point.x + 7).toFixed(1));
+                label.setAttribute("y", (point.y - 7).toFixed(1));
+                label.setAttribute("font-size", "8.5");
+                label.setAttribute("fill", "rgba(244, 248, 251, 0.65)");
+                label.textContent = venue.city.toUpperCase();
+
+                group.appendChild(pulse);
+                group.appendChild(core);
+                group.appendChild(label);
+            });
+        }
+
+        function applyVenueState(summary, statePayload, modelPayload, tickerPayload) {
+            document.documentElement.style.setProperty("--venue-accent", summary.accentColor || "#50c7ff");
+            document.getElementById("active-venue-name").textContent = summary.name.toUpperCase();
+            document.getElementById("active-venue-meta").textContent =
+                `${summary.city.toUpperCase()} | CAPACITY ${formatNumber(summary.capacity)} | OCCUPANCY ${statePayload.occupancyPct}%`;
+            document.getElementById("active-venue-subline").textContent =
+                `${statePayload.matchSubstatus} | Hot zone ${statePayload.hottestZone} | Scenario minute ${statePayload.scenarioMinute}`;
+            document.getElementById("live-occ-val").textContent = `${statePayload.occupancyPct}%`;
+            document.getElementById("live-occ-count").textContent =
+                `${formatNumber(statePayload.occupancyCount)} / ${formatNumber(summary.capacity)}`;
+            document.getElementById("live-occ-fill").style.width = `${statePayload.occupancyPct}%`;
+            document.getElementById("active-gates-val").textContent = statePayload.activeGates;
+            document.getElementById("gate-wait-sub").textContent = `Average wait: ${Number(statePayload.gateWaitAvgMin || 0).toFixed(1)}m`;
+            document.getElementById("ble-uptime").textContent = `${statePayload.bleNodes} nodes | 99.4% calibrated uptime`;
+            document.getElementById("match-status-text").textContent = statePayload.matchStatus;
+            document.getElementById("match-status-text").style.color = PHASE_COLORS[statePayload.currentPhase] || "#50c7ff";
+            document.getElementById("match-substatus-text").textContent =
+                `${statePayload.matchSubstatus} | ${statePayload.lastUpdated}`;
+            document.getElementById("surge-score-val").textContent = statePayload.surgeScore;
+            document.getElementById("hot-zone-value").textContent = statePayload.hottestZone;
+            document.getElementById("timeline-event-value").textContent = statePayload.timelineEvent;
+            document.getElementById("scenario-clock").textContent = `T+${statePayload.scenarioMinute}m`;
+            document.getElementById("phase-pill").textContent = `PHASE: ${statePayload.matchStatus}`;
+            document.getElementById("surge-risk-pill").textContent =
+                `SURGE RISK: ${statePayload.surgeRisk} (${statePayload.surgeScore})`;
+            document.getElementById("surge-risk-pill").style.color =
+                statePayload.surgeRisk === "Critical" ? "#ffb0aa" : statePayload.surgeRisk === "Elevated" ? "#ffd597" : "#98f5c7";
+
+            STAND_ORDER.forEach((stand) => {
+                const target = document.getElementById(`stand-${stand.toLowerCase()}`);
+                if (target) {
+                    target.textContent = `${statePayload.standDensity[stand] || 0}%`;
+                }
+            });
+
+            document.getElementById("hud-gates").textContent = statePayload.activeGates;
+            document.getElementById("hud-ble").textContent = statePayload.bleNodes;
+            renderSignatureFeatures(modelPayload.signatureFeatures || []);
+            renderTicker(tickerPayload.items || []);
+            renderVenueList();
+            renderMapDots();
+        }
+
+        function renderSignatureFeatures(features) {
+            const container = document.getElementById("signature-features");
+            container.innerHTML = features
+                .map((feature) => `<span class="feature-tag">${escapeHtml(feature)}</span>`)
+                .join("");
+        }
+
+        function renderTicker(items) {
+            const content = [...items, ...items].join("  |  ");
+            document.getElementById("ticker-content").textContent = content || "Awaiting live ops feed";
+        }
+
+        function setupThree() {
+            const container = document.getElementById("three-container");
+            appState.scene = new THREE.Scene();
+            appState.animationClock = new THREE.Clock();
+
+            appState.camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 400);
+            appState.camera.position.set(0, 52, 75);
+
+            appState.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            appState.renderer.setPixelRatio(window.devicePixelRatio);
+            appState.renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(appState.renderer.domElement);
+
+            const ambient = new THREE.AmbientLight(0xffffff, 1.2);
+            const hemi = new THREE.HemisphereLight(0x86d7ff, 0x081018, 1.35);
+            const directional = new THREE.DirectionalLight(0x8fdfff, 1.4);
+            directional.position.set(18, 26, 10);
+
+            const floor = new THREE.Mesh(
+                new THREE.CircleGeometry(62, 80),
+                new THREE.MeshPhongMaterial({
+                    color: 0x07131f,
+                    transparent: true,
+                    opacity: 0.92,
+                    emissive: 0x051120,
+                })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -4;
+
+            appState.scene.add(ambient, hemi, directional, floor);
+
+            container.addEventListener("pointerdown", (event) => {
+                appState.drag.active = true;
+                appState.drag.startX = event.clientX;
+                appState.drag.startY = event.clientY;
+            });
+            window.addEventListener("pointerup", () => {
+                appState.drag.active = false;
+            });
+            window.addEventListener("pointermove", (event) => {
+                if (!appState.drag.active || !appState.twinRoot) {
+                    return;
+                }
+                const dx = event.clientX - appState.drag.startX;
+                const dy = event.clientY - appState.drag.startY;
+                appState.drag.startX = event.clientX;
+                appState.drag.startY = event.clientY;
+                appState.twinRoot.rotation.y += dx * 0.008;
+                appState.twinRoot.rotation.x = THREE.MathUtils.clamp(appState.twinRoot.rotation.x + dy * 0.003, -0.6, 1.2);
+            });
+            
+            // Drag Holder specifically for adjusting Y PAN elevation visually
+            const panHolder = document.getElementById("y-pan-holder");
+            panHolder.addEventListener("pointerdown", (event) => {
+                appState.drag.holderActive = true;
+                appState.drag.startY = event.clientY;
+                panHolder.style.borderColor = "var(--amber)";
+                panHolder.setPointerCapture(event.pointerId);
+                event.stopPropagation();
+            });
+            panHolder.addEventListener("pointermove", (event) => {
+                if (!appState.drag.holderActive || !appState.twinRoot) return;
+                const dy = event.clientY - appState.drag.startY;
+                appState.drag.startY = event.clientY;
+                appState.stadiumBaseY -= dy * 0.18; // Increased sensitivity (was 0.05) so drag feels instantly 1:1 mapped
+                appState.stadiumBaseY = THREE.MathUtils.clamp(appState.stadiumBaseY, -30, 25);
+                event.stopPropagation();
+            });
+            panHolder.addEventListener("pointerup", (event) => {
+                appState.drag.holderActive = false;
+                panHolder.style.borderColor = "rgba(120, 195, 255, 0.25)";
+                panHolder.releasePointerCapture(event.pointerId);
+            });
+
+            container.addEventListener("wheel", (event) => {
+                event.preventDefault();
+                appState.camera.position.z = THREE.MathUtils.clamp(appState.camera.position.z + event.deltaY * 0.03, 30, 90);
+                appState.camera.position.y = THREE.MathUtils.clamp(appState.camera.position.y + event.deltaY * 0.015, 22, 60);
+            });
+            window.addEventListener("resize", handleResize);
+            animate();
+        }
+
+        function handleResize() {
+            const container = document.getElementById("three-container");
+            if (!appState.renderer || !appState.camera) {
+                return;
+            }
+            appState.camera.aspect = container.clientWidth / container.clientHeight;
+            appState.camera.updateProjectionMatrix();
+            appState.renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function buildVenueTwin(summary, modelPayload) {
+            if (!window.THREE) {
+                return;
+            }
+            if (appState.twinRoot) {
+                appState.scene.remove(appState.twinRoot);
+            }
+
+            const geometry = modelPayload.geometry;
+            const root = new THREE.Group();
+            const scale = 0.82 + Math.sqrt(summary.capacity) / 450; // Calibrated for consistent viewport framing
+            const artifacts = {
+                venueId: summary.id,
+                standMeshes: {},
+                crowdClouds: {},
+                parkingIndicators: {},
+                gateBeacons: [],
+                pulseLights: [],
+            };
+
+            buildPitch(root, geometry, scale);
+            buildStands(root, geometry, scale, artifacts);
+            buildFacade(root, geometry, scale, artifacts);
+            buildRoof(root, geometry, scale, artifacts);
+            buildPavilion(root, geometry, scale);
+            buildScoreboards(root, geometry, scale);
+            buildLightTowers(root, geometry, scale, artifacts);
+            buildParking(root, geometry, scale, artifacts);
+            buildBackdrop(root, geometry, scale);
+
+            appState.stadiumBaseY = -6; // Reset pan offset
+            root.position.y = appState.stadiumBaseY;
+            root.rotation.y = -0.36;
+            root.scale.set(0.001, 0.001, 0.001); // Spawn scale for transition
+            appState.scene.add(root);
+            appState.twinRoot = root;
+            appState.twinArtifacts = artifacts;
+            appState.targetTwinScale = 1.0; // Target scale for smooth transition
+        }
+
+        function buildPitch(root, geometry, scale) {
+            const pitch = new THREE.Mesh(
+                new THREE.CylinderGeometry(geometry.pitchRadius * scale, geometry.pitchRadius * scale, 0.9, 64),
+                new THREE.MeshPhongMaterial({ color: 0x1d6932, emissive: 0x0a3013 })
+            );
+            pitch.scale.z = geometry.scaleZ;
+            pitch.scale.x = geometry.scaleX;
+            pitch.position.y = -1.4;
+            root.add(pitch);
+
+            const square = new THREE.Mesh(
+                new THREE.BoxGeometry(3.2 * scale, 0.35, 12 * scale),
+                new THREE.MeshPhongMaterial({ color: 0xc59e64, emissive: 0x49331e })
+            );
+            square.position.y = -0.84;
+            root.add(square);
+
+            const outfieldGlow = new THREE.Mesh(
+                new THREE.CylinderGeometry(geometry.pitchRadius * scale * 2.1, geometry.pitchRadius * scale * 2.1, 0.18, 72),
+                new THREE.MeshBasicMaterial({ color: 0x0b2d18, transparent: true, opacity: 0.85 })
+            );
+            outfieldGlow.scale.x = geometry.scaleX;
+            outfieldGlow.scale.z = geometry.scaleZ;
+            outfieldGlow.position.y = -2.05;
+            root.add(outfieldGlow);
+        }
+
+        function buildStands(root, geometry, scale, artifacts) {
+            const sectorCount = STAND_ORDER.length;
+            const arcLength = (Math.PI * 2) / sectorCount - 0.06;
+            STAND_ORDER.forEach((stand, standIndex) => {
+                artifacts.standMeshes[stand] = [];
+                geometry.tiers.forEach((tier, tierIndex) => {
+                    const mesh = new THREE.Mesh(
+                        new THREE.TorusGeometry(tier.radius * scale, tier.thickness * scale * 0.52, 18, 56, arcLength),
+                        new THREE.MeshPhongMaterial({
+                            color: 0x223754,
+                            emissive: 0x081427,
+                            shininess: 48,
+                        })
+                    );
+                    mesh.rotation.x = Math.PI / 2;
+                    mesh.rotation.z = standIndex * ((Math.PI * 2) / sectorCount) + 0.05 + tierIndex * 0.008;
+                    mesh.position.y = tier.height * scale * 0.84;
+                    mesh.scale.set(geometry.scaleX, geometry.scaleZ, 1); // Z is mapped to Y due to rotation.x
+                    root.add(mesh);
+                    artifacts.standMeshes[stand].push(mesh);
+                });
+                const cloud = createCrowdCloud(geometry, scale, standIndex);
+                artifacts.crowdClouds[stand] = cloud;
+                root.add(cloud);
+            });
+        }
+
+        function createCrowdCloud(geometry, scale, standIndex) {
+            const count = 160;
+            const positions = [];
+            const sectorStart = standIndex * ((Math.PI * 2) / STAND_ORDER.length);
+            const sectorArc = ((Math.PI * 2) / STAND_ORDER.length) - 0.2;
+            const outerRadius = geometry.tiers[geometry.tiers.length - 1].radius * scale;
+            for (let index = 0; index < count; index++) {
+                const angle = sectorStart + 0.1 + Math.random() * sectorArc;
+                const radius = outerRadius * (0.72 + Math.random() * 0.2);
+                const height = 2 + Math.random() * 7;
+                positions.push(
+                    Math.cos(angle) * radius * geometry.scaleX,
+                    height,
+                    Math.sin(angle) * radius * geometry.scaleZ
+                );
+            }
+            const geometryBuffer = new THREE.BufferGeometry();
+            geometryBuffer.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+            return new THREE.Points(
+                geometryBuffer,
+                new THREE.PointsMaterial({
+                    size: 0.22,
+                    color: 0x39ff7a,
+                    transparent: true,
+                    opacity: 0.4,
+                })
+            );
+        }
+
+        function buildFacade(root, geometry, scale, artifacts) {
+            const outerRadius = geometry.tiers[geometry.tiers.length - 1].radius * scale + 3.8 * scale;
+            const count = geometry.facadeStyle === "stacked-fins" ? 40 : 28;
+            for (let index = 0; index < count; index++) {
+                const angle = (index / count) * Math.PI * 2;
+                const height = geometry.facadeStyle === "glass-rim" ? 8.4 : 6.6;
+                const depth = geometry.facadeStyle === "ribbon" ? 1.1 : 0.88;
+                const width = geometry.facadeStyle === "louver" ? 0.28 : 0.44;
+                const panel = new THREE.Mesh(
+                    new THREE.BoxGeometry(width * scale, height * scale, depth * scale),
+                    new THREE.MeshPhongMaterial({
+                        color: geometry.facadeStyle === "glass-rim" ? 0x73c9ff : 0x0d1728,
+                        emissive: geometry.facadeStyle === "glass-rim" ? 0x123351 : 0x050c18,
+                        transparent: geometry.facadeStyle === "glass-rim",
+                        opacity: geometry.facadeStyle === "glass-rim" ? 0.65 : 1,
+                    })
+                );
+                panel.position.set(
+                    Math.cos(angle) * outerRadius * geometry.scaleX,
+                    5 * scale,
+                    Math.sin(angle) * outerRadius * geometry.scaleZ
+                );
+                panel.lookAt(0, panel.position.y, 0);
+                if (geometry.facadeStyle === "louver" || geometry.facadeStyle === "open-truss") {
+                    panel.rotation.z += 0.18;
+                }
+                root.add(panel);
+            }
+        }
+
+        function buildRoof(root, geometry, scale, artifacts) {
+            const roofRadius = geometry.tiers[geometry.tiers.length - 1].radius * scale + 1.9 * scale;
+            const roofHeight = geometry.tiers[geometry.tiers.length - 1].height * scale + 6.5 * scale;
+            const style = geometry.roofStyle;
+            const segments =
+                style === "petal-shell" ? 8 : style === "cantilever-ribs" ? 6 : style === "pagoda-fragments" ? 4 : 6;
+            for (let index = 0; index < segments; index++) {
+                if (style === "smooth-halo") {
+                    if (index > 0) {
+                        continue;
+                    }
+                    const halo = new THREE.Mesh(
+                        new THREE.TorusGeometry(roofRadius * 1.1, 0.45 * scale, 12, 64),
+                        new THREE.MeshPhongMaterial({ color: 0x2a3e61, emissive: 0x102847 })
+                    );
+                    halo.rotation.x = Math.PI / 2;
+                    halo.position.y = roofHeight;
+                    halo.scale.x = geometry.scaleX;
+                    halo.scale.z = geometry.scaleZ;
+                    root.add(halo);
+                    artifacts.pulseLights.push(halo.material);
+                    return;
+                }
+
+                const arc =
+                    style === "segmented-ring" ? 0.82 :
+                    style === "cantilever-ribs" ? 0.7 :
+                    style === "petal-shell" ? 0.48 :
+                    style === "truss-sail" ? 0.82 :
+                    style === "asymmetric-split" ? 0.74 :
+                    style === "rim-band" ? 0.92 :
+                    0.62;
+                const roof = new THREE.Mesh(
+                    new THREE.TorusGeometry(roofRadius, 0.5 * scale, 10, 44, arc),
+                    new THREE.MeshPhongMaterial({
+                        color: style === "petal-shell" ? 0x314866 : 0x23364f,
+                        emissive: 0x0d1a2e,
+                    })
+                );
+                roof.rotation.x = Math.PI / 2;
+                roof.rotation.z = index * ((Math.PI * 2) / segments) + 0.12;
+                roof.position.y = roofHeight + (style === "pagoda-fragments" ? index % 2 : 0) * 0.2;
+                roof.scale.x = geometry.scaleX;
+                roof.scale.z = geometry.scaleZ;
+                if (style === "petal-shell") {
+                    roof.rotation.y = 0.3;
+                    roof.scale.y = 1.22;
+                }
+                if (style === "pagoda-fragments") {
+                    roof.rotation.z += 0.22;
+                }
+                if (style === "asymmetric-split" && index > 3) {
+                    roof.position.y -= 1.3;
+                }
+                root.add(roof);
+            }
+        }
+
+        function buildPavilion(root, geometry, scale) {
+            const sideAngle = sideToAngle(geometry.pavilionSide || "west");
+            const radius = (geometry.tiers[geometry.tiers.length - 1].radius + 2) * scale;
+            const pavilion = new THREE.Mesh(
+                new THREE.BoxGeometry(8.4 * scale, 6.3 * scale, 3.8 * scale),
+                new THREE.MeshPhongMaterial({ color: 0x102038, emissive: 0x081321 })
+            );
+            pavilion.position.set(
+                Math.cos(sideAngle) * radius * geometry.scaleX,
+                7.8 * scale,
+                Math.sin(sideAngle) * radius * geometry.scaleZ
+            );
+            pavilion.lookAt(0, pavilion.position.y, 0);
+            root.add(pavilion);
+        }
+
+        function buildScoreboards(root, geometry, scale) {
+            (geometry.scoreboards || []).forEach((side) => {
+                const angle = sideToAngle(side);
+                const radius = (geometry.tiers[geometry.tiers.length - 1].radius + 5.2) * scale;
+                const board = new THREE.Mesh(
+                    new THREE.BoxGeometry(5.2 * scale, 2.6 * scale, 0.7 * scale),
+                    new THREE.MeshPhongMaterial({ color: 0x06111d, emissive: 0x0f2440 })
+                );
+                board.position.set(
+                    Math.cos(angle) * radius * geometry.scaleX,
+                    9 * scale,
+                    Math.sin(angle) * radius * geometry.scaleZ
+                );
+                board.lookAt(0, board.position.y, 0);
+                root.add(board);
+            });
+        }
+
+        function buildLightTowers(root, geometry, scale, artifacts) {
+            const count = geometry.lightTowers || 4;
+            const radius = (geometry.tiers[geometry.tiers.length - 1].radius + 6.4) * scale;
+            for (let index = 0; index < count; index++) {
+                const angle = (index / count) * Math.PI * 2 + 0.2;
+                const pole = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.22 * scale, 0.32 * scale, 14 * scale, 12),
+                    new THREE.MeshPhongMaterial({ color: 0x1b2736 })
+                );
+                pole.position.set(
+                    Math.cos(angle) * radius * geometry.scaleX,
+                    6.8 * scale,
+                    Math.sin(angle) * radius * geometry.scaleZ
+                );
+                root.add(pole);
+
+                const head = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.2 * scale, 0.9 * scale, 1.4 * scale),
+                    new THREE.MeshPhongMaterial({ color: 0x8ddfff, emissive: 0x50c7ff })
+                );
+                head.position.copy(pole.position);
+                head.position.y = 13.8 * scale;
+                root.add(head);
+
+                const glow = new THREE.PointLight(0x7ad5ff, 0.6, 24);
+                glow.position.copy(head.position);
+                root.add(glow);
+                artifacts.pulseLights.push(glow);
+            }
+        }
+
+        function buildParking(root, geometry, scale, artifacts) {
+            const radius = (geometry.tiers[geometry.tiers.length - 1].radius + 10.5) * scale;
+            ["north", "east", "south", "west"].forEach((side) => {
+                const angle = sideToAngle(side);
+                const platform = new THREE.Mesh(
+                    new THREE.CylinderGeometry(1.9 * scale, 1.9 * scale, 0.28 * scale, 26),
+                    new THREE.MeshPhongMaterial({ color: 0x091321, emissive: 0x07111f })
+                );
+                platform.position.set(
+                    Math.cos(angle) * radius * geometry.scaleX,
+                    -2.5,
+                    Math.sin(angle) * radius * geometry.scaleZ
+                );
+                root.add(platform);
+
+                const beacon = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.42 * scale, 0.42 * scale, 2.6 * scale, 10),
+                    new THREE.MeshPhongMaterial({ color: 0x16314d, emissive: 0x0d2035 })
+                );
+                beacon.position.copy(platform.position);
+                beacon.position.y = -1.1;
+                root.add(beacon);
+                artifacts.parkingIndicators[side] = beacon;
+            });
+
+            for (let index = 0; index < 14; index++) {
+                const angle = (index / 14) * Math.PI * 2;
+                const marker = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.4 * scale, 1.8 * scale, 0.35 * scale),
+                    new THREE.MeshPhongMaterial({ color: 0x16304d, emissive: 0x081220 })
+                );
+                marker.position.set(
+                    Math.cos(angle) * (radius - 3) * geometry.scaleX,
+                    -0.9,
+                    Math.sin(angle) * (radius - 3) * geometry.scaleZ
+                );
+                marker.lookAt(0, marker.position.y, 0);
+                root.add(marker);
+                artifacts.gateBeacons.push(marker);
+            }
+        }
+
+        function buildBackdrop(root, geometry, scale) {
+            if (geometry.backdrop === "mountains") {
+                for (let index = 0; index < 3; index++) {
+                    const peak = new THREE.Mesh(
+                        new THREE.ConeGeometry((10 - index * 2.2) * scale, (15 - index * 1.7) * scale, 4),
+                        new THREE.MeshPhongMaterial({
+                            color: index === 0 ? 0x24384e : 0x1a2a3d,
+                            transparent: true,
+                            opacity: 0.82,
+                        })
+                    );
+                    peak.position.set(-24 + index * 10, 6 + index * 2, -26 - index * 3);
+                    peak.rotation.y = Math.PI / 4;
+                    root.add(peak);
+                }
+            } else if (geometry.backdrop === "sea") {
+                const sea = new THREE.Mesh(
+                    new THREE.CircleGeometry(18 * scale, 48),
+                    new THREE.MeshBasicMaterial({
+                        color: 0x0a2f46,
+                        transparent: true,
+                        opacity: 0.45,
+                    })
+                );
+                sea.rotation.x = -Math.PI / 2;
+                sea.position.set(0, -3.2, -28);
+                sea.scale.x = 2.2;
+                root.add(sea);
+            }
+        }
+
+        function applyLiveModelSignals(modelPayload) {
+            if (!appState.twinArtifacts) {
+                return;
+            }
+            const { standMeshes, crowdClouds, parkingIndicators, gateBeacons } = appState.twinArtifacts;
+            Object.entries(modelPayload.standDensityBuckets || {}).forEach(([stand, bucket]) => {
+                const color = BUCKET_COLORS[bucket] || BUCKET_COLORS.medium;
+                (standMeshes[stand] || []).forEach((mesh, index) => {
+                    mesh.material.color.setHex(color);
+                    mesh.material.emissive.setHex(color).multiplyScalar(index === 0 ? 0.08 : 0.05);
+                });
+                const crowd = crowdClouds[stand];
+                if (crowd) {
+                    crowd.material.color.setHex(color);
+                    crowd.material.opacity =
+                        bucket === "critical" ? 0.9 : bucket === "high" ? 0.72 : bucket === "medium" ? 0.52 : 0.34;
+                    crowd.material.size =
+                        bucket === "critical" ? 0.28 : bucket === "high" ? 0.25 : bucket === "medium" ? 0.22 : 0.18;
+                }
+            });
+
+            (modelPayload.parkingIndicators || []).forEach((indicator) => {
+                const beacon = parkingIndicators[indicator.name.toLowerCase()];
+                if (!beacon) {
+                    return;
+                }
+                const pct = indicator.loadPct || 0;
+                const color = pct >= 85 ? 0xff5d52 : pct >= 70 ? 0xffc35c : 0x50c7ff;
+                beacon.material.color.setHex(color);
+                beacon.material.emissive.setHex(color).multiplyScalar(0.28);
+                beacon.scale.y = 0.7 + pct / 120;
+            });
+
+            gateBeacons.forEach((marker, index) => {
+                const active = index < (modelPayload.activeGateCount || 0);
+                marker.material.color.setHex(active ? 0x50c7ff : 0x132536);
+                marker.material.emissive.setHex(active ? 0x50c7ff : 0x081220).multiplyScalar(active ? 0.22 : 0.05);
+                marker.scale.y = active ? 1.16 : 0.84;
+            });
+        }
+
+        function sideToAngle(side) {
+            switch ((side || "north").toLowerCase()) {
+                case "north":
+                    return -Math.PI / 2;
+                case "east":
+                    return 0;
+                case "south":
+                    return Math.PI / 2;
+                case "west":
+                    return Math.PI;
+                default:
+                    return 0;
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (appState.twinRoot) {
+                const elapsed = appState.animationClock ? appState.animationClock.getElapsedTime() : 0;
+                appState.twinRoot.rotation.y += 0.0015;
+                appState.twinRoot.position.y = appState.stadiumBaseY + Math.sin(elapsed * 0.8) * 0.12;
+
+                // Smooth spawn transition
+                if (appState.targetTwinScale !== undefined) {
+                    const diff = appState.targetTwinScale - appState.twinRoot.scale.y;
+                    if (Math.abs(diff) > 0.001) {
+                        appState.twinRoot.scale.addScalar(diff * 0.35); // Fast, snappy transition rate (was 0.1)
+                        if (Math.abs(appState.targetTwinScale - appState.twinRoot.scale.y) < 0.005) {
+                            appState.twinRoot.scale.set(appState.targetTwinScale, appState.targetTwinScale, appState.targetTwinScale);
+                        }
+                    }
+                }
+            }
+            if (appState.renderer && appState.scene && appState.camera) {
+                appState.renderer.render(appState.scene, appState.camera);
+            }
+        }
+
+        async function openModal(type) {
+            if (!appState.activeVenueId) {
+                return;
+            }
+
+            const overlay = document.getElementById("modal-overlay");
+            const content = document.getElementById("modal-content");
+            overlay.style.display = "flex";
+            content.innerHTML = `<div class="loading-state">Loading ${escapeHtml(type)} data...</div>`;
+
+            try {
+                if (type === "collective" || type === "routing") {
+                    const response = await fetchJson(`/venues/${appState.activeVenueId}/routing/collective`, {
+                        method: "POST",
+                        body: JSON.stringify({ requestCount: 3000 }),
+                    });
+                    content.innerHTML = renderRoutingModal(response);
+                    return;
+                }
+                if (type === "gates") {
+                    const response = await fetchJson(`/venues/${appState.activeVenueId}/gate-tokens`);
+                    content.innerHTML = renderGateModal(response);
+                    return;
+                }
+                if (type === "food") {
+                    const response = await fetchJson(`/venues/${appState.activeVenueId}/food-courts`);
+                    content.innerHTML = renderFoodModal(response);
+                    return;
+                }
+                content.innerHTML = `<div class="empty-state">Unknown modal type.</div>`;
+            } catch (error) {
+                content.innerHTML = `<div class="empty-state">Could not load modal content. ${escapeHtml(error.message)}</div>`;
+            }
+        }
+
+        function closeModal(event) {
+            if (event && event.target && event.target.id && event.target.id !== "modal-overlay") {
+                return;
+            }
+            document.getElementById("modal-overlay").style.display = "none";
+        }
+
+        async function triggerEmergency() {
+            if (!appState.activeVenueId) {
+                return;
+            }
+            try {
+                const response = await fetchJson(`/venues/${appState.activeVenueId}/emergency`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        severity: appState.currentVenueState?.surgeRisk === "Critical" ? "high" : "medium",
+                        zone: appState.currentVenueState?.hottestZone
+                            ? `${appState.currentVenueState.hottestZone} Concourse`
+                            : undefined,
+                    }),
+                });
+                showEmergencyToast(response);
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function showEmergencyToast(payload) {
+            const toast = document.getElementById("emergency-toast");
+            document.getElementById("toast-time").textContent = payload.timestamp.slice(-8);
+            document.getElementById("toast-msg").textContent = payload.toastMessage;
+            toast.classList.add("active");
+            window.clearTimeout(toast._timer);
+            toast._timer = window.setTimeout(() => toast.classList.remove("active"), 5500);
+        }
+
+        function renderRoutingModal(response) {
+            const rows = response.blocks
+                .map(
+                    (block) => `
+                        <tr>
+                            <td>
+                                <strong>${escapeHtml(block.name)}</strong>
+                                <div class="mini-bar"><span style="width:${block.loadBarPct}%;"></span></div>
+                            </td>
+                            <td>${block.avgWaitMin.toFixed(1)} min</td>
+                            <td>${block.walkDistanceM}m</td>
+                            <td>${block.stadiumIqPct}%</td>
+                            <td>${block.naivePct}%</td>
+                            <td>${block.naiveWaitMin.toFixed(1)} min</td>
+                        </tr>
+                    `
+                )
+                .join("");
+
+            return `
+                <div class="modal-top">
+                    <div>
+                        <div class="modal-title">Collective Routing</div>
+                        <div class="modal-sub">${escapeHtml(response.warning)}</div>
+                    </div>
+                    <button class="modal-close" onclick="closeModal()">X</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Block</th>
+                            <th>Projected Wait</th>
+                            <th>Walk</th>
+                            <th>StadiumIQ</th>
+                            <th>Naive</th>
+                            <th>Naive Wait</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+                <p class="note">${escapeHtml(response.algorithmNote)}</p>
+            `;
+        }
+
+        function renderGateModal(response) {
+            const cards = response.cards
+                .map(
+                    (card) => `
+                        <article class="data-card">
+                            <h4>${escapeHtml(card.gateId)} <span style="font-size:12px; color:var(--text-soft);">${escapeHtml(card.gateSide)}</span></h4>
+                            <div class="small-row"><span>Window capacity</span><strong>${card.slotsPerWindow}</strong></div>
+                            <div class="small-row"><span>Priority zone</span><strong>${escapeHtml(card.priorityZone)}</strong></div>
+                            <div class="small-row"><span>Status</span><strong>${escapeHtml(card.status)}</strong></div>
+                            <div class="mini-bar"><span style="width:${Math.min(card.loadPct, 100)}%;"></span></div>
+                            <div class="small-row"><span>Load</span><strong>${card.loadPct.toFixed(1)}%</strong></div>
+                        </article>
+                    `
+                )
+                .join("");
+
+            return `
+                <div class="modal-top">
+                    <div>
+                        <div class="modal-title">Gate Token Allocation</div>
+                        <div class="modal-sub">${escapeHtml(response.currentPhase)} | ${escapeHtml(response.window)}</div>
+                    </div>
+                    <button class="modal-close" onclick="closeModal()">X</button>
+                </div>
+                <div class="modal-grid cards">${cards}</div>
+                <p class="note">${escapeHtml(response.note)}</p>
+            `;
+        }
+
+        function renderFoodModal(response) {
+            const rows = response.loads
+                .map(
+                    (load) => `
+                        <tr>
+                            <td>${escapeHtml(load.name)}</td>
+                            <td>${escapeHtml(load.stand)}</td>
+                            <td>${load.waitMin.toFixed(1)} min</td>
+                            <td>${load.demandPct}%</td>
+                            <td>${escapeHtml(load.trend)}</td>
+                        </tr>
+                    `
+                )
+                .join("");
+
+            return `
+                <div class="modal-top">
+                    <div>
+                        <div class="modal-title">Food Court Load</div>
+                        <div class="modal-sub">${escapeHtml(response.currentPhase)}</div>
+                    </div>
+                    <button class="modal-close" onclick="closeModal()">X</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Outlet</th>
+                            <th>Stand</th>
+                            <th>Wait</th>
+                            <th>Demand</th>
+                            <th>Trend</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+                <p class="note">${escapeHtml(response.note)}</p>
+            `;
+        }
+
+        window.addEventListener("load", init);
+    </script>
+</body>
+</html>

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>StadiumIQ Digital Twin Ops</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap');
+        
+        *{margin:0;padding:0;box-sizing:border-box}
+        
+        :root{
+            --bg:#060810;--surface:#0b0e1a;--card:#101520;--card2:#141b28;
+            --border:#1a2538;--b2:#22304a;
+            --text:#dce8f5;--muted:#3d5470;--dim:#1e2d42;
+            --green:#00e5a0;--amber:#f59e0b;--red:#ff3d4e;--blue:#3db8f5;--purple:#9d7df5;
+            --mono:'JetBrains Mono',monospace;--sans:'Space Grotesk',sans-serif;
+            --venue-accent: var(--green);
+        }
+
+        html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans)}
+
+        /* ─── SHELL GRID ─── */
+        #shell{display:grid;grid-template-columns:280px 1fr 260px;grid-template-rows:56px 1fr 40px;height:100vh;width:100vw;position:relative}
+
+        /* ─── HEADER ─── */
+        #hdr{grid-column:1/4;display:flex;align-items:center;padding:0 18px;background:var(--surface);border-bottom:1px solid var(--border);gap:16px;z-index:30}
+        .logo-sq{width:32px;height:32px;background:var(--green);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#000;flex-shrink:0;letter-spacing:-1px}
+        .hdr-title{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+        .hdr-sub{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:1px}
+        .hdr-spacer{flex:1}
+        
+        .pill{padding:4px 10px;border-radius:20px;font-size:9px;font-weight:600;letter-spacing:.8px;border:1px solid;display:flex;align-items:center;gap:5px;text-transform:uppercase}
+        .pill.green{border-color:rgba(0,229,160,.25);color:var(--green)}
+        .pill.amber{border-color:rgba(245,158,11,.25);color:var(--amber)}
+        .pill.red{border-color:rgba(255,61,78,.25);color:var(--red)}
+        .pulse{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.6s ease-in-out infinite}
+        @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+        #clk{font-family:var(--mono);font-size:11px;color:var(--green);padding:4px 12px;border:1px solid rgba(0,229,160,.18);border-radius:5px;min-width:65px;text-align:center}
+
+        /* ─── LEFT PANEL ─── */
+        #left{background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+        #left::-webkit-scrollbar{width:3px}
+        #left::-webkit-scrollbar-thumb{background:var(--border)}
+        .sec-hdr{padding:12px 16px 8px;font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+        
+        .venue-card{padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;position:relative}
+        .venue-card:hover{background:var(--card)}
+        .venue-card.active{background:var(--card2);border-left:3px solid var(--venue-accent)}
+        .vc-row{display:flex;justify-content:space-between;align-items:flex-start}
+        .vc-name{font-size:12px;font-weight:600;transition:color .2s}
+        .vc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
+        .vc-meta{font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:.3px}
+        .vc-phase{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+        .vc-occ{font-size:15px;font-weight:700;font-family:var(--mono)}
+        .vc-bar{height:2px;background:var(--border);border-radius:1px;margin-top:8px;overflow:hidden}
+        .vc-bar-fill{height:100%;border-radius:1px;transition:width 1s ease}
+
+        /* ─── MAIN CANVAS ─── */
+        #main{position:relative;overflow:hidden;background: #04050a;}
+        #c{width:100%;height:100%;display:block}
+        #overlay{position:absolute;inset:0;pointer-events:none;z-index:10}
+
+        #vc-namecard{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center}
+        .nc-name{font-size:26px;font-weight:700;letter-spacing:4px;text-transform:uppercase;text-shadow:0 4px 30px rgba(0,0,0,0.9)}
+        .nc-sub{font-size:11px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:6px}
+
+        #zone-box{position:absolute;top:20px;left:20px;background:rgba(6,8,16,.8);border:1px solid var(--border);border-radius:10px;padding:14px 16px;min-width:210px;pointer-events:none;backdrop-filter:blur(10px)}
+        .zb-hdr{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+        .zb-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:11px}
+        .zb-stand{color:var(--muted)}
+        .zb-val{font-family:var(--mono);font-weight:600}
+        .zb-bar{width:65px;height:3px;background:var(--dim);border-radius:2px;overflow:hidden;margin:0 10px}
+        .zb-bar-fill{height:100%;border-radius:2px}
+
+        #phase-badge{position:absolute;top:20px;right:20px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+
+        /* Elevation Pull Handle */
+        #pull-rail{position:absolute;right:0;top:0;bottom:0;width:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:ns-resize;pointer-events:all;z-index:15}
+        .pull-track{width:3px;height:140px;background:var(--border);border-radius:2px;position:relative}
+        #pull-thumb{width:18px;height:32px;background:var(--card2);border:1px solid var(--b2);border-radius:5px;position:absolute;left:50%;transform:translateX(-50%);cursor:grab;display:flex;align-items:center;justify-content:center;top:50px;box-shadow: 0 0 15px rgba(0,0,0,0.5)}
+        .pull-lines{display:flex;flex-direction:column;gap:3px}
+        .pull-line{width:8px;height:1px;background:var(--muted)}
+        .pull-label{font-size:8px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;writing-mode:vertical-rl;margin-top:10px}
+
+        /* ─── RIGHT PANEL ─── */
+        #right{background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+        #right::-webkit-scrollbar{width:3px}
+        #right::-webkit-scrollbar-thumb{background:var(--border)}
+        .rp-sec{padding:14px 18px;border-bottom:1px solid var(--border)}
+        .rp-hdr{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+        .stat-pair{display:flex;gap:10px;margin-bottom:10px}
+        .stat-box{flex:1;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center}
+        .stat-v{font-size:18px;font-weight:700;font-family:var(--mono)}
+        .stat-l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+        
+        .kv-row{display:flex;justify-content:space-between;font-size:11px;padding:4px 0;border-bottom:1px solid var(--border)}
+        .kv-row:last-child{border-bottom:none}
+        .kv-key{color:var(--muted)}
+        .kv-val{font-family:var(--mono);font-weight:500}
+
+        .action-btn{width:100%;padding:10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px;border:1px solid;transition:all .2s;background: rgba(255,255,255,0.03);border-color: var(--border);color: var(--text)}
+        .action-btn:hover{background: var(--card2); border-color: var(--venue-accent); transform: translateY(-1px)}
+
+        .twin-tag{display:inline-block;padding:4px 8px;background:var(--dim);border-radius:4px;font-size:9px;color:var(--muted);letter-spacing:.5px;margin:3px 3px 3px 0}
+
+        /* ─── FOOTER TICKER ─── */
+        #footer{grid-column:1/4;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;overflow:hidden;padding:0 18px;gap:12px}
+        .ticker-label{font-size:9px;color:var(--green);letter-spacing:2px;text-transform:uppercase;flex-shrink:0;border:1px solid rgba(0,229,160,.2);padding:3px 8px;border-radius:4px}
+        #ticker-track{flex:1;overflow:hidden;height:100%;display:flex;align-items:center}
+        #ticker-inner{white-space:nowrap;font-size:11px;font-family:var(--mono);color:var(--muted);animation:scroll-left 40s linear infinite}
+        @keyframes scroll-left{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
+
+        /* Modals & Toasts */
+        .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
+        .modal-bg.open{opacity:1;pointer-events:all}
+        .modal{background:var(--card);border:1px solid var(--b2);border-radius:14px;padding:26px;min-width:560px;max-width:800px;max-height:85vh;overflow-y:auto;transform:translateY(20px);transition:transform .3s;position:relative}
+        .modal-bg.open .modal{transform:translateY(0)}
+        .close-btn{position:absolute;top:20px;right:20px;cursor:pointer;color:var(--muted)}
+
+        #toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-30px);background:var(--card2);border:1px solid var(--green);border-radius:8px;padding:12px 20px;font-size:12px;z-index:200;transition:all .35s;opacity:0;color:var(--green);font-family:var(--mono)}
+        #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+    </style>
+</head>
+<body>
+
+<div id="shell">
+    <header id="hdr">
+        <div class="logo-sq">SIQ</div>
+        <div>
+            <div class="hdr-title" id="hdr-venue-id">StadiumIQ Digital Twin Ops</div>
+            <div class="hdr-sub">Crowd Fusion · Gate Allocation · Incident Orchestration</div>
+        </div>
+        <div class="hdr-spacer"></div>
+        <div class="pill green"><span class="pulse"></span>Live Feed</div>
+        <div class="pill amber">IPL 2026</div>
+        <div id="clk">T+00m</div>
+    </header>
+
+    <aside id="left">
+        <div class="sec-hdr">Venue Grid</div>
+        <div id="venue-list"></div>
+    </aside>
+
+    <main id="main">
+        <canvas id="c"></canvas>
+        <div id="overlay">
+            <div id="zone-box">
+                <div class="zb-hdr">Live Zone Density</div>
+                <div id="zone-rows"></div>
+            </div>
+            <div id="phase-badge">
+                <div class="pill" id="phase-pill">PHASE: SYNCING</div>
+                <div class="pill" id="risk-pill">SURGE RISK: STABLE</div>
+            </div>
+            <div id="vc-namecard">
+                <div class="nc-name" id="nc-name">STADIUMIQ</div>
+                <div class="nc-sub" id="nc-sub">INITIALIZING DIGITAL TWIN ENGINE</div>
+            </div>
+        </div>
+        <div id="pull-rail">
+            <div class="pull-track">
+                <div id="pull-thumb">
+                    <div class="pull-lines">
+                        <div class="pull-line"></div><div class="pull-line"></div><div class="pull-line"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="pull-label">PULL</div>
+        </div>
+    </main>
+
+    <aside id="right">
+        <div class="rp-sec">
+            <div class="rp-hdr">Live Analytics</div>
+            <div class="stat-pair">
+                <div class="stat-box"><div class="stat-v" id="r-occ" style="color:var(--green)">—</div><div class="stat-l">Occupancy</div></div>
+                <div class="stat-box"><div class="stat-v" id="r-risk" style="color:var(--amber)">—</div><div class="stat-l">Risk Score</div></div>
+            </div>
+            <div class="stat-pair">
+                <div class="stat-box"><div class="stat-v" id="r-gates" style="color:var(--blue)">—</div><div class="stat-l">Active Gates</div></div>
+                <div class="stat-box"><div class="stat-v" id="r-ble" style="color:var(--purple)">—</div><div class="stat-l">BLE Nodes</div></div>
+            </div>
+            <div id="kv-block"></div>
+        </div>
+        <div class="rp-sec">
+            <div class="rp-hdr">Architecture Profile</div>
+            <div id="twin-tags"></div>
+        </div>
+        <div class="rp-sec" style="flex:1">
+            <div class="rp-hdr">Tactical Actions</div>
+            <button class="action-btn" onclick="triggerAction('medical')">🚑 Deploy Medical Unit</button>
+            <button class="action-btn" onclick="triggerAction('wash')">🚻 Balance Facility Load</button>
+            <button class="action-btn" onclick="openModal('gate')">⬡ Gate Token System</button>
+            <button class="action-btn" onclick="openModal('collective')">⬡ Collective Routing</button>
+            <button class="action-btn" onclick="openModal('food')">🍔 Concession Heatmap</button>
+        </div>
+    </aside>
+
+    <footer id="footer">
+        <div class="ticker-label">Live Ops</div>
+        <div id="ticker-track"><div id="ticker-inner">Awaiting live synchronization with StadiumIQ backend...</div></div>
+    </footer>
+</div>
+
+<div id="toast"></div>
+
+<!-- Generic Modal -->
+<div class="modal-bg" id="modal-bg">
+    <div class="modal" id="modal-content">
+        <span class="close-btn" onclick="closeModal()">✕</span>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+    // ═══════════════════════════════════════════════════
+    // APPLICATION STATE
+    // ═══════════════════════════════════════════════════
+    const appState = {
+        venues: [],
+        activeVenueId: null,
+        currentSummary: null,
+        currentState: null,
+        currentModel: null,
+        
+        scene: null, camera: null, renderer: null,
+        stadiumGroup: new THREE.Group(),
+        floodSpots: [],
+        camTgt: {theta:0, phi:0.52, r:45, lookY:2.5},
+        cam: {theta:0, phi:0.52, r:45, lookY:2.5},
+        stadiumBaseY: -6,
+        targetTwinScale: 1.0,
+        
+        drag: { active: false, startX: 0, startY: 0, railActive: false },
+        autoRotate: true
+    };
+
+    // ═══════════════════════════════════════════════════
+    // THREE.JS ENGINE
+    // ═══════════════════════════════════════════════════
+    function setupThree() {
+        const canvas = document.getElementById('c');
+        appState.renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+        appState.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        appState.renderer.shadowMap.enabled = true;
+        appState.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+        appState.scene = new THREE.Scene();
+        appState.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+        
+        appState.scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(30, 50, 20);
+        appState.scene.add(dirLight);
+
+        appState.scene.add(appState.stadiumGroup);
+
+        window.addEventListener('resize', onResize);
+        onResize();
+        setupControls();
+    }
+
+    function onResize() {
+        const el = document.getElementById('main');
+        const w = el.clientWidth, h = el.clientHeight;
+        appState.renderer.setSize(w, h, false);
+        appState.camera.aspect = w / h;
+        appState.camera.updateProjectionMatrix();
+    }
+
+    function setupControls() {
+        const main = document.getElementById('main');
+        main.addEventListener('pointerdown', (e) => {
+            appState.drag.active = true;
+            appState.drag.startX = e.clientX;
+            appState.drag.startY = e.clientY;
+            appState.autoRotate = false;
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!appState.drag.active) return;
+            const dx = e.clientX - appState.drag.startX;
+            const dy = e.clientY - appState.drag.startY;
+            appState.drag.startX = e.clientX;
+            appState.drag.startY = e.clientY;
+
+            appState.camTgt.theta -= dx * 0.006;
+            appState.camTgt.phi = Math.max(0.1, Math.min(1.4, appState.camTgt.phi + dy * 0.006));
+        });
+        window.addEventListener('pointerup', () => appState.drag.active = false);
+
+        // Rail controls
+        const rail = document.getElementById('pull-rail');
+        const thumb = document.getElementById('pull-thumb');
+        rail.addEventListener('pointerdown', (e) => {
+            appState.drag.railActive = true;
+            thumb.setPointerCapture(e.pointerId);
+            appState.drag.startY = e.clientY;
+            e.stopPropagation();
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!appState.drag.railActive) return;
+            const dy = e.clientY - appState.drag.startY;
+            appState.drag.startY = e.clientY;
+            appState.stadiumBaseY = Math.max(-30, Math.min(20, appState.stadiumBaseY - dy * 0.15));
+            const pct = ((appState.stadiumBaseY + 30) / 50) * 100;
+            thumb.style.top = `${100 - pct}%`;
+        });
+        window.addEventListener('pointerup', () => appState.drag.railActive = false);
+    }
+
+    function buildStadium(geom, accentColor) {
+        // Clear
+        while(appState.stadiumGroup.children.length) appState.stadiumGroup.remove(appState.stadiumGroup.children[0]);
+        appState.floodSpots = [];
+
+        const acc = new THREE.Color(accentColor);
+        const sColor = new THREE.Color(geom.standColor || 0x101520);
+        const rx = geom.rx, rz = geom.rz;
+
+        // Pitch
+        const pitchGeo = new THREE.CircleGeometry(geom.tierR[0] * 0.9, 64);
+        pitchGeo.scale(rx, 1, rz);
+        const pitch = new THREE.Mesh(pitchGeo, new THREE.MeshLambertMaterial({color:0x1a4a1a}));
+        pitch.rotation.x = -Math.PI/2;
+        pitch.position.y = 0.01;
+        appState.stadiumGroup.add(pitch);
+
+        // Stands
+        let cumulH = 0;
+        for(let t=0; t<geom.tiers; t++) {
+            const r1 = geom.tierR[t];
+            const r2 = (t+1 < geom.tiers ? geom.tierR[t+1] : r1 * 1.2);
+            const h = geom.tierH[t];
+            
+            const standGeo = new THREE.CylinderGeometry(1, 1, h, 80, 1, true);
+            const pos = standGeo.attributes.position;
+            for(let i=0; i<pos.count; i++) {
+                const y = pos.getY(i);
+                const frac = (y/h + 0.5);
+                const rr = r1 + (r2-r1) * frac;
+                const ang = Math.atan2(pos.getZ(i), pos.getX(i));
+                pos.setX(i, Math.cos(ang) * rr * rx);
+                pos.setY(i, y + cumulH + h/2);
+                pos.setZ(i, Math.sin(ang) * rr * rz);
+            }
+            pos.needsUpdate = true;
+            standGeo.computeVertexNormals();
+
+            const stand = new THREE.Mesh(standGeo, new THREE.MeshLambertMaterial({
+                color: new THREE.Color(sColor).multiplyScalar(0.7 + t*0.15),
+                side: THREE.DoubleSide
+            }));
+            appState.stadiumGroup.add(stand);
+
+            // Torus accent for every tier top
+            const torGeo = new THREE.TorusGeometry(1, 0.1, 8, 80);
+            torGeo.scale(r2*rx, 0.1, r2*rz);
+            const tor = new THREE.Mesh(torGeo, new THREE.MeshLambertMaterial({color:acc}));
+            tor.position.y = cumulH + h;
+            appState.stadiumGroup.add(tor);
+
+            cumulH += h;
+        }
+
+        // Roof
+        const roofR_in = geom.roofInner;
+        const roofR_out = geom.tierR[geom.tiers-1] + geom.roofOverhang;
+        const roofGeo = new THREE.RingGeometry(roofR_in, roofR_out, 80);
+        const rp = roofGeo.attributes.position;
+        for(let i=0; i<rp.count; i++) {
+            const vx = rp.getX(i), vy = rp.getY(i);
+            const ang = Math.atan2(vy, vx);
+            const dist = Math.sqrt(vx*vx + vy*vy);
+            const relativeDist = (dist - roofR_in) / (roofR_out - roofR_in);
+            const actualR = roofR_in + (roofR_out - roofR_in) * relativeDist;
+            rp.setX(i, Math.cos(ang) * actualR * rx);
+            rp.setY(i, Math.sin(ang) * actualR * rz);
+        }
+        rp.needsUpdate = true;
+        const roof = new THREE.Mesh(roofGeo, new THREE.MeshLambertMaterial({color: 0x0a0e18, side: THREE.DoubleSide, transparent:true, opacity:0.95}));
+        roof.rotation.x = -Math.PI/2;
+        roof.position.y = cumulH + 1.2;
+        appState.stadiumGroup.add(roof);
+
+        // Towers
+        const towerR = roofR_out + 2;
+        for(let i=0; i<geom.towers; i++) {
+            const a = (i/geom.towers) * Math.PI * 2;
+            const tx = Math.cos(a) * towerR * rx;
+            const tz = Math.sin(a) * towerR * rz;
+            const th = cumulH + 6;
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.2, th, 8), new THREE.MeshLambertMaterial({color:0x1a2535}));
+            mast.position.set(tx, th/2, tz);
+            appState.stadiumGroup.add(mast);
+            
+            const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 0.5), new THREE.MeshLambertMaterial({color:0xfff8e0, emissive:0xfff8e0, emissiveIntensity:1.5}));
+            lamp.position.set(tx, th, tz);
+            lamp.lookAt(0, th, 0);
+            appState.stadiumGroup.add(lamp);
+
+            const spot = new THREE.PointLight(0xfff8e0, 0.8, 50);
+            spot.position.set(tx, th, tz);
+            appState.stadiumGroup.add(spot);
+            appState.floodSpots.push(spot);
+        }
+
+        const sbZ = -(geom.tierR[geom.tiers - 1] + geom.roofOverhang + 0.5) * rz;
+        const sb = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.2, 0.3), new THREE.MeshLambertMaterial({color: 0x050810, emissive: acc, emissiveIntensity: 0.1}));
+        sb.position.set(0, cumulH - 1, sbZ);
+        appState.stadiumGroup.add(sb);
+        
+        const screen = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.8, 0.1), new THREE.MeshLambertMaterial({color: 0x000, emissive: 0x00ff00, emissiveIntensity: 0.4}));
+        screen.position.set(0, cumulH - 1, sbZ + 0.16);
+        appState.stadiumGroup.add(screen);
+
+        // Exterior Facade Ribbon
+        const ribR = geom.tierR[geom.tiers - 1] * 1.05;
+        const ribGeo = new THREE.CylinderGeometry(ribR, ribR, cumulH, 80, 1, true);
+        const ribPos = ribGeo.attributes.position;
+        for(let i=0; i<ribPos.count; i++) {
+            const rx_ = ribPos.getX(i), rz_ = ribPos.getZ(i);
+            const ang = Math.atan2(rz_, rx_);
+            ribPos.setX(i, Math.cos(ang) * ribR * rx);
+            ribPos.setZ(i, Math.sin(ang) * ribR * rz);
+        }
+        ribPos.needsUpdate = true;
+        const ribbon = new THREE.Mesh(ribGeo, new THREE.MeshLambertMaterial({color: 0x0a101a, side: THREE.DoubleSide, transparent: true, opacity: 0.85}));
+        ribbon.position.y = cumulH / 2;
+        appState.stadiumGroup.add(ribbon);
+
+        appState.stadiumGroup.scale.set(0.01, 0.01, 0.01);
+        appState.targetTwinScale = 1.0;
+    }
+
+    // ═══════════════════════════════════════════════════
+    // DATA & UI ORCHESTRATION
+    // ═══════════════════════════════════════════════════
+    async function init() {
+        setupThree();
+        animate();
+        
+        try {
+            appState.venues = await fetch('/venues').then(r => r.json());
+            renderVenueList();
+            if (appState.venues.length > 0) {
+                switchVenue(appState.venues[0].id);
+            }
+            setupWebSocket();
+        } catch(e) {
+            console.error("Initialization failed", e);
+        }
+    }
+
+    function setupWebSocket() {
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${protocol}//${location.host}/ws/live`);
+        ws.onmessage = (e) => {
+            const data = JSON.parse(e.data);
+            if (data.type === 'tick_update') {
+                updateVenueInList(data);
+                if (appState.activeVenueId === data.venueId) {
+                    syncActiveUI(data);
+                }
+            }
+        };
+        ws.onclose = () => setTimeout(setupWebSocket, 3000);
+    }
+
+    function renderVenueList() {
+        const container = document.getElementById('venue-list');
+        container.innerHTML = appState.venues.map(v => `
+            <div class="venue-card ${v.id === appState.activeVenueId ? 'active' : ''}" onclick="switchVenue('${v.id}')">
+                <div class="vc-row">
+                    <div class="vc-name">${v.name}</div>
+                    <div class="vc-dot" style="background:${v.statusColor || '#00e5a0'}"></div>
+                </div>
+                <div class="vc-meta">${v.city.toUpperCase()} · ${v.capacity.toLocaleString()}</div>
+                <div class="vc-row" style="margin-top:8px">
+                    <div class="vc-phase">${v.currentPhase || 'Warmup'}</div>
+                    <div class="vc-occ" id="list-occ-${v.id}">${v.occupancyPct || 0}%</div>
+                </div>
+                <div class="vc-bar"><div class="vc-bar-fill" id="list-bar-${v.id}" style="width:${v.occupancyPct || 0}%; background:${v.statusColor || '#00e5a0'}"></div></div>
+            </div>
+        `).join('');
+    }
+
+    function updateVenueInList(data) {
+        const idx = appState.venues.findIndex(v => v.id === data.venueId);
+        if (idx > -1) {
+            appState.venues[idx].occupancyPct = data.state.occupancyPct;
+            appState.venues[idx].currentPhase = data.state.currentPhase;
+            const occEl = document.getElementById(`list-occ-${data.venueId}`);
+            const barEl = document.getElementById(`list-bar-${data.venueId}`);
+            if (occEl) occEl.textContent = `${data.state.occupancyPct}%`;
+            if (barEl) barEl.style.width = `${data.state.occupancyPct}%`;
+        }
+    }
+
+    async function switchVenue(id) {
+        if (appState.activeVenueId === id) return;
+        appState.targetTwinScale = 0.001;
+        
+        appState.activeVenueId = id;
+        renderVenueList();
+        
+        const state = await fetch(`/venues/${id}/state`).then(r => r.json());
+        const model = await fetch(`/venues/${id}/model`).then(r => r.json());
+        const summary = appState.venues.find(v => v.id === id);
+        
+        syncActiveUI({state, model, venueId: id});
+        buildStadium(model.geometry, summary.accentColor);
+        
+        document.getElementById('nc-name').textContent = summary.name.toUpperCase();
+        document.getElementById('nc-sub').textContent = `${summary.city.toUpperCase()} · CAPACITY ${summary.capacity.toLocaleString()}`;
+        document.documentElement.style.setProperty('--venue-accent', summary.accentColor);
+        document.getElementById('hdr-venue-id').textContent = summary.name;
+    }
+
+    function syncActiveUI(data) {
+        const s = data.state;
+        const m = data.model;
+        
+        document.getElementById('clk').textContent = `T+${s.scenarioMinute}m`;
+        document.getElementById('r-occ').textContent = `${s.occupancyPct}%`;
+        document.getElementById('r-risk').textContent = s.surgeScore;
+        document.getElementById('r-gates').textContent = s.activeGates;
+        document.getElementById('r-ble').textContent = s.bleNodes;
+        
+        document.getElementById('phase-pill').textContent = `PHASE: ${s.currentPhase.toUpperCase()}`;
+        document.getElementById('risk-pill').textContent = `SURGE RISK: ${s.surgeRisk.toUpperCase()}`;
+        document.getElementById('risk-pill').className = `pill ${s.surgeRisk.toLowerCase() === 'critical' ? 'red' : s.surgeRisk.toLowerCase() === 'elevated' ? 'amber' : 'green'}`;
+        
+        // Update Zone Box
+        const zones = document.getElementById('zone-rows');
+        zones.innerHTML = Object.entries(s.standDensity).map(([name, val]) => `
+            <div class="zb-row">
+                <span class="zb-stand">STAND ${name}</span>
+                <div class="zb-bar"><div class="zb-bar-fill" style="width:${val}%; background:${getDensityColor(val)}"></div></div>
+                <span class="zb-val" style="color:${getDensityColor(val)}">${val}%</span>
+            </div>
+        `).join('');
+
+        // Ticker
+        const ticker = document.getElementById('ticker-inner');
+        ticker.textContent = s.tickerItems.join(' | ') || "Live feed synchronized. Normal crowd flow.";
+
+        // Tags
+        const tags = document.getElementById('twin-tags');
+        tags.innerHTML = m.signatureFeatures.map(f => `<span class="twin-tag">${f}</span>`).join('');
+
+        // Info table
+        const kv = document.getElementById('kv-block');
+        kv.innerHTML = `
+            <div class="kv-row"><span class="kv-key">Hot Zone</span><span class="kv-val">${s.hottestZone}</span></div>
+            <div class="kv-row"><span class="kv-key">Scenario</span><span class="kv-val">${s.timelineEvent}</span></div>
+            <div class="kv-row"><span class="kv-key">Last Sync</span><span class="kv-val">${new Date().toLocaleTimeString()}</span></div>
+        `;
+    }
+
+    function getDensityColor(v) {
+        if (v > 85) return '#ff3d4e';
+        if (v > 70) return '#f59e0b';
+        return '#00e5a0';
+    }
+
+    function triggerAction(type) {
+        const msg = type === 'medical' 
+            ? "🚑 DISPATCHING MEDICAL UNIT TO HOT ZONE. ETA 95s." 
+            : "🚻 RE-ROUTING FACILITY TRAFFIC TO BLOCK D. CAPACITY BALANCED.";
+        showToast(msg);
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 4000);
+    }
+
+    function openModal(type) {
+        const body = document.getElementById('modal-body');
+        document.getElementById('modal-bg').classList.add('open');
+        body.innerHTML = `<div style="text-align:center; padding:20px;">
+            <h2 style="margin-bottom:10px;">Tactical System: ${type.toUpperCase()}</h2>
+            <p style="color:var(--muted); font-size:12px;">Real-time orchestration data for ${appState.activeVenueId} is currently being processed by the StadiumIQ optimization engine.</p>
+        </div>`;
+    }
+
+    function closeModal() {
+        document.getElementById('modal-bg').classList.remove('open');
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const dt = 0.016;
+
+        if (appState.autoRotate) appState.camTgt.theta += 0.003;
+        
+        // Smooth interpolation
+        appState.cam.theta += (appState.camTgt.theta - appState.cam.theta) * 0.08;
+        appState.cam.phi += (appState.camTgt.phi - appState.cam.phi) * 0.08;
+        appState.cam.r += (appState.camTgt.r - appState.cam.r) * 0.08;
+        appState.cam.lookY += (appState.camTgt.lookY - appState.cam.lookY) * 0.08;
+
+        appState.camera.position.x = appState.cam.r * Math.sin(appState.cam.theta) * Math.cos(appState.cam.phi);
+        appState.camera.position.y = appState.cam.r * Math.sin(appState.cam.phi);
+        appState.camera.position.z = appState.cam.r * Math.cos(appState.cam.theta) * Math.cos(appState.cam.phi);
+        appState.camera.lookAt(0, appState.cam.lookY, 0);
+
+        if (appState.stadiumGroup) {
+            appState.stadiumGroup.position.y = appState.stadiumBaseY + Math.sin(Date.now() * 0.001) * 0.2;
+            const ds = (appState.targetTwinScale - appState.stadiumGroup.scale.x) * 0.2;
+            appState.stadiumGroup.scale.addScalar(ds);
+        }
+
+        appState.renderer.render(appState.scene, appState.camera);
+    }
+
+    init();
+</script>
+</body>
+</html>

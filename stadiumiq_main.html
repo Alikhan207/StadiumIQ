@@ -1,0 +1,441 @@
+
+<h2 class="sr-only">StadiumIQ — AI-powered crowd intelligence platform for Indian cricket stadiums. Features 3D stadium visualization, crowd density heatmap, gate token management, emergency response, and venue selection across 8 major Indian cricket grounds.</h2>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+#siq{font-family:'Rajdhani',sans-serif;background:#050810;color:#e8f0ff;min-height:600px;position:relative;overflow:hidden;border-radius:12px}
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:rgba(10,18,40,0.95);border-bottom:1px solid rgba(100,160,255,0.15);position:relative;z-index:10}
+.logo{font-size:20px;font-weight:700;letter-spacing:3px;color:#4db8ff}
+.logo span{color:#ff6b35}
+.logo sub{font-size:11px;letter-spacing:1px;color:rgba(200,220,255,0.5);display:block;margin-top:-4px;font-weight:400}
+.top-actions{display:flex;gap:8px;align-items:center}
+.btn-top{padding:6px 14px;border:1px solid rgba(100,160,255,0.3);background:rgba(77,184,255,0.08);color:#4db8ff;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:1.5px;cursor:pointer;border-radius:4px;transition:all 0.2s;text-transform:uppercase}
+.btn-top:hover{background:rgba(77,184,255,0.18);border-color:rgba(100,160,255,0.6)}
+.btn-emg{border-color:rgba(255,80,80,0.4);color:#ff5050;background:rgba(255,80,80,0.08)}
+.btn-emg:hover{background:rgba(255,80,80,0.2);border-color:rgba(255,80,80,0.7)}
+.main-grid{display:grid;grid-template-columns:220px 1fr 200px;height:520px;gap:0}
+.left-panel{background:rgba(8,14,32,0.98);border-right:1px solid rgba(100,160,255,0.1);padding:16px 0;overflow-y:auto}
+.panel-title{font-size:10px;letter-spacing:2.5px;color:rgba(100,160,255,0.5);padding:0 16px 10px;text-transform:uppercase}
+.venue-item{padding:10px 16px;cursor:pointer;transition:all 0.15s;border-left:2px solid transparent;display:flex;flex-direction:column;gap:3px}
+.venue-item:hover{background:rgba(77,184,255,0.05);border-left-color:rgba(77,184,255,0.3)}
+.venue-item.active{background:rgba(77,184,255,0.1);border-left-color:#4db8ff}
+.venue-name{font-size:13px;font-weight:600;color:#c8d8ff}
+.venue-meta{font-size:11px;color:rgba(100,130,180,0.7);display:flex;gap:8px}
+.occ-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle}
+.occ-low{background:#39ff7a}
+.occ-med{background:#ffa500}
+.occ-high{background:#ff4444}
+.center-panel{position:relative;overflow:hidden}
+#three-canvas{width:100%;height:100%;display:block}
+.hud-overlay{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none}
+.hud-corner{position:absolute;top:12px;left:12px;font-family:'Space Mono',monospace;font-size:10px;color:rgba(77,184,255,0.6);line-height:1.8}
+.hud-corner span{color:#4db8ff;font-weight:700}
+.venue-badge{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(5,10,25,0.9);border:1px solid rgba(77,184,255,0.25);padding:6px 20px;text-align:center;border-radius:2px}
+.venue-badge-name{font-size:14px;font-weight:700;letter-spacing:2px;color:#e0ecff}
+.venue-badge-cap{font-size:11px;color:rgba(100,140,200,0.6);letter-spacing:1px}
+.scan-line{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(77,184,255,0.4),transparent);animation:scan 4s linear infinite;pointer-events:none}
+@keyframes scan{0%{top:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+.right-panel{background:rgba(8,14,32,0.98);border-left:1px solid rgba(100,160,255,0.1);padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.stat-card{background:rgba(15,25,55,0.8);border:1px solid rgba(100,160,255,0.12);border-radius:6px;padding:12px}
+.stat-label{font-size:10px;letter-spacing:2px;color:rgba(100,140,200,0.6);text-transform:uppercase;margin-bottom:6px}
+.stat-value{font-size:24px;font-weight:700;color:#4db8ff;font-family:'Space Mono',monospace}
+.stat-sub{font-size:11px;color:rgba(100,140,180,0.6);margin-top:2px}
+.density-bar{height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;margin-top:8px}
+.density-fill{height:100%;border-radius:2px;transition:width 0.8s ease}
+.action-btn{width:100%;padding:10px;background:rgba(15,25,55,0.6);border:1px solid rgba(100,160,255,0.2);color:#c8d8ff;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:1.5px;cursor:pointer;border-radius:4px;text-align:left;transition:all 0.2s;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.action-btn:hover{background:rgba(77,184,255,0.1);border-color:rgba(77,184,255,0.4)}
+.action-btn.warn{border-color:rgba(255,165,0,0.3);color:#ffa500}
+.action-btn.warn:hover{background:rgba(255,165,0,0.08)}
+.action-btn.danger{border-color:rgba(255,80,80,0.3);color:#ff6666}
+.action-btn.danger:hover{background:rgba(255,80,80,0.08)}
+.action-icon{width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.bottom-bar{background:rgba(8,14,32,0.98);border-top:1px solid rgba(100,160,255,0.1);padding:10px 20px;display:flex;gap:20px;align-items:center;position:relative;z-index:10}
+.map-label{font-size:10px;letter-spacing:2px;color:rgba(100,140,200,0.5);text-transform:uppercase;flex-shrink:0}
+.india-map-mini{position:relative;flex:1;height:55px}
+#india-svg{width:100%;height:100%}
+.venue-dot{cursor:pointer;transition:all 0.2s}
+.venue-dot circle{transition:all 0.2s}
+.venue-dot:hover circle{r:6}
+.live-ticker{flex-shrink:0;font-family:'Space Mono',monospace;font-size:10px;color:rgba(77,184,255,0.5);width:220px;overflow:hidden}
+.ticker-inner{white-space:nowrap;animation:ticker 20s linear infinite}
+@keyframes ticker{0%{transform:translateX(220px)}100%{transform:translateX(-600px)}}
+.modal{position:absolute;inset:0;background:rgba(3,6,15,0.92);z-index:50;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.modal-box{background:rgba(10,18,40,0.99);border:1px solid rgba(100,160,255,0.2);border-radius:8px;padding:24px;width:460px;max-height:80%;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:700;letter-spacing:2px;color:#4db8ff;margin-bottom:16px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.close-btn{cursor:pointer;color:rgba(100,140,200,0.5);font-size:18px;transition:color 0.2s}
+.close-btn:hover{color:#4db8ff}
+.route-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(100,160,255,0.08)}
+.route-row:last-child{border-bottom:none}
+.route-name{font-size:13px;color:#c8d8ff;font-weight:600}
+.route-load{font-size:11px;color:rgba(100,140,180,0.6)}
+.load-bar-wrap{width:80px;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;display:inline-block;vertical-align:middle;margin:0 8px}
+.load-bar-fill{height:100%;border-radius:2px}
+.toast{position:absolute;top:60px;right:16px;background:rgba(255,80,80,0.15);border:1px solid rgba(255,80,80,0.4);color:#ff9999;padding:10px 16px;border-radius:6px;font-size:12px;font-weight:600;letter-spacing:1px;z-index:60;animation:fadeToast 0.3s ease;pointer-events:none}
+@keyframes fadeToast{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.gate-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.gate-card{background:rgba(10,20,45,0.8);border:1px solid rgba(100,160,255,0.15);border-radius:6px;padding:10px}
+.gate-num{font-size:11px;color:rgba(100,140,200,0.5);letter-spacing:1.5px;text-transform:uppercase}
+.gate-slots{font-size:20px;font-weight:700;color:#4db8ff;font-family:'Space Mono',monospace}
+.gate-status{font-size:11px;margin-top:4px}
+.s-open{color:#39ff7a}
+.s-busy{color:#ffa500}
+.s-full{color:#ff5050}
+.algo-note{font-size:11px;color:rgba(100,130,180,0.6);line-height:1.6;margin-top:14px;padding:10px;background:rgba(77,184,255,0.04);border-left:2px solid rgba(77,184,255,0.3)}
+</style>
+
+<div id="siq">
+  <div class="top-bar">
+    <div class="logo">STADIUM<span>IQ</span><sub>CROWD INTELLIGENCE PLATFORM</sub></div>
+    <div class="top-actions">
+      <button class="btn-top" onclick="showModal('routing')">↔ Collective Routing</button>
+      <button class="btn-top" onclick="showModal('tokens')">◈ Gate Tokens</button>
+      <button class="btn-top btn-emg" onclick="triggerEmergency()">⚠ Emergency</button>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="left-panel">
+      <div class="panel-title">Cricket Venues</div>
+      <div id="venue-list"></div>
+    </div>
+
+    <div class="center-panel">
+      <canvas id="three-canvas"></canvas>
+      <div class="hud-overlay">
+        <div class="hud-corner" id="hud-data">
+          ZONE DENSITY<br>
+          STAND A: <span id="h-a">72%</span><br>
+          STAND B: <span id="h-b">58%</span><br>
+          STAND C: <span id="h-c">91%</span><br>
+          STAND D: <span id="h-d">44%</span><br>
+          <br>GATES: <span id="h-gates">4 ACTIVE</span><br>
+          BLE NODES: <span id="h-ble">128</span>
+        </div>
+        <div class="scan-line"></div>
+        <div class="venue-badge">
+          <div class="venue-badge-name" id="badge-name">NARENDRA MODI STADIUM</div>
+          <div class="venue-badge-cap" id="badge-cap">CAPACITY: 132,000 · OCCUPANCY: 87%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="stat-card">
+        <div class="stat-label">Live Occupancy</div>
+        <div class="stat-value" id="occ-val">87%</div>
+        <div class="stat-sub" id="occ-sub">114,840 / 132,000</div>
+        <div class="density-bar"><div class="density-fill" id="occ-fill" style="width:87%;background:linear-gradient(90deg,#4db8ff,#ff6b35)"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Gates</div>
+        <div class="stat-value" id="gates-val">12</div>
+        <div class="stat-sub">Avg wait: 4.2 min</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">BLE Mesh</div>
+        <div class="stat-value" style="font-size:16px;color:#39ff7a">LIVE</div>
+        <div class="stat-sub" id="ble-val">128 nodes · 99.2% uptime</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Match Status</div>
+        <div class="stat-value" style="font-size:13px;color:#ffa500;letter-spacing:1px" id="match-status">IND vs AUS · 32.4 OV</div>
+        <div class="stat-sub">Surge probability: HIGH</div>
+      </div>
+      <button class="action-btn" onclick="showModal('routing')">
+        <div class="action-icon">⟳</div>Washroom routing
+      </button>
+      <button class="action-btn warn" onclick="showModal('food')">
+        <div class="action-icon">◉</div>Food court load
+      </button>
+      <button class="action-btn danger" onclick="triggerEmergency()">
+        <div class="action-icon">✚</div>Medical alert
+      </button>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="map-label">India Venues</div>
+    <div class="india-map-mini">
+      <svg id="india-svg" viewBox="0 0 300 160" preserveAspectRatio="xMidYMid meet">
+        <path d="M80,10 L90,8 L105,12 L120,10 L135,15 L148,12 L160,18 L175,14 L185,20 L195,16 L205,22 L210,35 L218,42 L215,55 L220,65 L215,75 L210,88 L205,100 L195,112 L185,118 L175,122 L165,130 L155,138 L148,148 L145,155 L142,148 L135,140 L125,132 L115,125 L105,118 L95,112 L85,102 L75,92 L68,82 L65,70 L68,58 L65,48 L70,38 L75,28 L80,18 Z" fill="rgba(77,184,255,0.06)" stroke="rgba(77,184,255,0.2)" stroke-width="0.8"/>
+        <g id="venue-dots"></g>
+      </svg>
+    </div>
+    <div class="live-ticker">
+      <div class="ticker-inner" id="ticker">▶ GATE 3 LOAD: 87% · RESTROOM B4 SURGE PREDICTED 14 MIN · BLE ZONE 7 DENSITY RISING · HALFTIME IN 8 OVERS · CONCESSION E2 WAIT: 6 MIN · PARKING LOT C ROUTING ACTIVE</div>
+    </div>
+  </div>
+
+  <div id="modal-overlay" class="modal" style="display:none"></div>
+  <div id="toast" style="display:none" class="toast"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const VENUES = [
+  {name:'Narendra Modi Stadium',city:'Ahmedabad',cap:132000,occ:87,gates:12,ble:128,stands:4,color:'#ff6b35'},
+  {name:'Eden Gardens',city:'Kolkata',cap:66000,occ:94,gates:8,ble:80,stands:4,color:'#ffa500'},
+  {name:'Wankhede Stadium',city:'Mumbai',cap:33000,occ:78,gates:6,ble:48,stands:3,color:'#4db8ff'},
+  {name:'M. Chinnaswamy',city:'Bengaluru',cap:35000,occ:65,gates:6,ble:52,stands:3,color:'#39ff7a'},
+  {name:'MA Chidambaram',city:'Chennai',cap:38000,occ:72,gates:7,ble:56,stands:4,color:'#c77dff'},
+  {name:'Salt Lake Stadium',city:'Kolkata',cap:85000,occ:55,gates:10,ble:96,stands:4,color:'#ff9f9f'},
+  {name:'Rajiv Gandhi Intl.',city:'Hyderabad',cap:55000,occ:81,gates:8,ble:72,stands:4,color:'#7ecfff'},
+  {name:'HPCA Stadium',city:'Dharamsala',cap:23000,occ:91,gates:5,ble:36,stands:3,color:'#ffe082'},
+];
+
+const VENUE_DOTS = [
+  [130,78],[155,72],[85,100],[115,92],[128,108],[157,68],[130,100],[95,42]
+];
+
+let activeVenue = 0;
+let scene, camera, renderer, animId;
+let crowdParticles, stadiumGroup;
+
+function initVenueList(){
+  const el = document.getElementById('venue-list');
+  VENUES.forEach((v,i) => {
+    const d = document.createElement('div');
+    d.className = 'venue-item' + (i===0?' active':'');
+    d.id = 'vi-'+i;
+    const occClass = v.occ > 85 ? 'occ-high' : v.occ > 70 ? 'occ-med' : 'occ-low';
+    d.innerHTML = `<div class="venue-name">${v.name}</div><div class="venue-meta"><span class="occ-dot ${occClass}"></span>${v.city} · ${(v.cap/1000).toFixed(0)}K</div>`;
+    d.onclick = () => switchVenue(i);
+    el.appendChild(d);
+  });
+}
+
+function switchVenue(i){
+  document.querySelectorAll('.venue-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('vi-'+i).classList.add('active');
+  activeVenue = i;
+  const v = VENUES[i];
+  document.getElementById('badge-name').textContent = v.name.toUpperCase();
+  document.getElementById('badge-cap').textContent = `CAPACITY: ${v.cap.toLocaleString()} · OCCUPANCY: ${v.occ}%`;
+  document.getElementById('occ-val').textContent = v.occ + '%';
+  document.getElementById('occ-sub').textContent = `${Math.round(v.cap*v.occ/100).toLocaleString()} / ${v.cap.toLocaleString()}`;
+  document.getElementById('occ-fill').style.width = v.occ + '%';
+  document.getElementById('gates-val').textContent = v.gates;
+  document.getElementById('ble-val').textContent = `${v.ble} nodes · 99.2% uptime`;
+  document.getElementById('h-ble').textContent = v.ble;
+  document.getElementById('h-gates').textContent = v.gates + ' ACTIVE';
+  rebuildStadium(v);
+  document.querySelectorAll('.venue-dot circle').forEach((c,idx) => {
+    c.style.r = idx === i ? '7' : '4';
+    c.style.fill = idx === i ? VENUES[idx].color : 'rgba(77,184,255,0.5)';
+  });
+}
+
+function initIndiaDots(){
+  const g = document.getElementById('venue-dots');
+  VENUES.forEach((v,i) => {
+    const [cx,cy] = VENUE_DOTS[i];
+    const el = document.createElementNS('http://www.w3.org/2000/svg','g');
+    el.setAttribute('class','venue-dot');
+    el.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${i===0?7:4}" fill="${i===0?v.color:'rgba(77,184,255,0.5)'}" stroke="rgba(255,255,255,0.2)" stroke-width="0.5" style="animation:pulse${i%3} 2s ease-in-out infinite"/><circle cx="${cx}" cy="${cy}" r="${i===0?12:8}" fill="none" stroke="${v.color}" stroke-width="0.5" opacity="0.4"/>`;
+    el.onclick = () => switchVenue(i);
+    g.appendChild(el);
+  });
+}
+
+function initThree(){
+  const canvas = document.getElementById('three-canvas');
+  renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setClearColor(0x050810, 1);
+
+  const W = canvas.parentElement.clientWidth || 400;
+  const H = canvas.parentElement.clientHeight || 520;
+  renderer.setSize(W, H);
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x050810, 0.04);
+
+  camera = new THREE.PerspectiveCamera(45, W/H, 0.1, 500);
+  camera.position.set(0, 22, 32);
+  camera.lookAt(0, 0, 0);
+
+  const ambient = new THREE.AmbientLight(0x1a2a5a, 1.5);
+  scene.add(ambient);
+  const dirLight = new THREE.DirectionalLight(0x4db8ff, 0.8);
+  dirLight.position.set(10, 20, 10);
+  scene.add(dirLight);
+  const warmLight = new THREE.PointLight(0xff6b35, 0.6, 60);
+  warmLight.position.set(-15, 10, -10);
+  scene.add(warmLight);
+
+  buildStadium(VENUES[0]);
+
+  let isDragging = false, prevX = 0;
+  canvas.addEventListener('mousedown', e => { isDragging = true; prevX = e.clientX; });
+  canvas.addEventListener('mousemove', e => {
+    if(!isDragging) return;
+    const dx = e.clientX - prevX;
+    if(stadiumGroup) stadiumGroup.rotation.y += dx * 0.008;
+    prevX = e.clientX;
+  });
+  canvas.addEventListener('mouseup', () => isDragging = false);
+  canvas.addEventListener('wheel', e => {
+    camera.position.z = Math.max(15, Math.min(55, camera.position.z + e.deltaY * 0.05));
+    e.preventDefault();
+  }, {passive:false});
+
+  animate();
+}
+
+function buildStadium(v){
+  if(stadiumGroup) scene.remove(stadiumGroup);
+  stadiumGroup = new THREE.Group();
+  const scale = Math.sqrt(v.cap / 132000);
+
+  const groundGeo = new THREE.CircleGeometry(12*scale, 64);
+  const groundMat = new THREE.MeshLambertMaterial({color:0x1a4a1a});
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = 0.01;
+  stadiumGroup.add(ground);
+
+  const pitchGeo = new THREE.PlaneGeometry(3*scale, 16*scale);
+  const pitchMat = new THREE.MeshLambertMaterial({color:0x2a6a2a});
+  const pitch = new THREE.Mesh(pitchGeo, pitchMat);
+  pitch.rotation.x = -Math.PI/2;
+  pitch.position.y = 0.02;
+  stadiumGroup.add(pitch);
+
+  const standColors = [0x1a2a4a, 0x162238, 0x121e30, 0x0e1a28];
+  const nStands = v.stands;
+  for(let s = 0; s < nStands; s++){
+    const angle = (s / nStands) * Math.PI * 2;
+    const arcLen = (Math.PI * 2 / nStands) - 0.15;
+    for(let tier = 0; tier < 3; tier++){
+      const r1 = (13 + tier*2.5) * scale;
+      const r2 = (15 + tier*2.5) * scale;
+      const h = (1.5 + tier*0.3) * scale;
+      const geo = new THREE.TorusGeometry(r1 * 0.85, 1.2*scale, 4, 32, arcLen);
+      const mat = new THREE.MeshLambertMaterial({color: standColors[s % standColors.length]});
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = Math.PI/2;
+      mesh.rotation.z = angle + arcLen/2;
+      mesh.position.y = tier * 1.8 * scale + 0.5;
+      stadiumGroup.add(mesh);
+    }
+  }
+
+  for(let t = 0; t < 4; t++){
+    const ta = (t / 4) * Math.PI * 2 + Math.PI/4;
+    const tr = 16 * scale;
+    const towerGeo = new THREE.CylinderGeometry(0.3*scale, 0.4*scale, 10*scale, 6);
+    const towerMat = new THREE.MeshLambertMaterial({color:0x2a3a5a});
+    const tower = new THREE.Mesh(towerGeo, towerMat);
+    tower.position.set(Math.cos(ta)*tr, 5*scale, Math.sin(ta)*tr);
+    stadiumGroup.add(tower);
+    const lightGeo = new THREE.SphereGeometry(0.5*scale, 8, 8);
+    const lightMat = new THREE.MeshBasicMaterial({color:0xffffaa});
+    const light = new THREE.Mesh(lightGeo, lightMat);
+    light.position.set(Math.cos(ta)*tr, 10.5*scale, Math.sin(ta)*tr);
+    stadiumGroup.add(light);
+  }
+
+  const scoreGeo = new THREE.BoxGeometry(6*scale, 3*scale, 0.3*scale);
+  const scoreMat = new THREE.MeshLambertMaterial({color:0x1a1a3a});
+  const scoreboard = new THREE.Mesh(scoreGeo, scoreMat);
+  scoreboard.position.set(0, 7*scale, -16*scale);
+  stadiumGroup.add(scoreboard);
+
+  buildCrowdParticles(v, scale);
+  scene.add(stadiumGroup);
+}
+
+function buildCrowdParticles(v, scale){
+  if(crowdParticles) stadiumGroup.remove(crowdParticles);
+  const count = Math.round(v.occ / 100 * 2000);
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const nStands = v.stands;
+  for(let i = 0; i < count; i++){
+    const standIdx = Math.floor(Math.random() * nStands);
+    const angle = (standIdx / nStands) * Math.PI * 2 + (Math.random() - 0.5) * (Math.PI*2/nStands - 0.2);
+    const r = (13.5 + Math.random() * 5.5) * scale;
+    const tier = Math.random() * 4.5 * scale;
+    positions[i*3] = Math.cos(angle) * r;
+    positions[i*3+1] = tier + 0.5;
+    positions[i*3+2] = Math.sin(angle) * r;
+    const density = Math.random();
+    if(density > 0.8){ colors[i*3]=1; colors[i*3+1]=0.2; colors[i*3+2]=0.2; }
+    else if(density > 0.5){ colors[i*3]=1; colors[i*3+1]=0.65; colors[i*3+2]=0; }
+    else { colors[i*3]=0.2; colors[i*3+1]=1; colors[i*3+2]=0.47; }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.PointsMaterial({size:0.25, vertexColors:true, transparent:true, opacity:0.85, sizeAttenuation:true});
+  crowdParticles = new THREE.Points(geo, mat);
+  stadiumGroup.add(crowdParticles);
+}
+
+function rebuildStadium(v){
+  const scale = Math.sqrt(v.cap / 132000);
+  buildStadium(v);
+}
+
+function animate(){
+  animId = requestAnimationFrame(animate);
+  if(stadiumGroup){ stadiumGroup.rotation.y += 0.002; }
+  renderer.render(scene, camera);
+}
+
+function showModal(type){
+  const overlay = document.getElementById('modal-overlay');
+  overlay.style.display = 'flex';
+  let content = '';
+  if(type === 'routing'){
+    const v = VENUES[activeVenue];
+    content = `<div class="modal-box">
+      <div class="modal-title">Collective Washroom Routing <span class="close-btn" onclick="closeModal()">×</span></div>
+      <div style="font-size:11px;color:rgba(100,140,200,0.6);margin-bottom:14px;line-height:1.6">
+        <strong style="color:#ffa500">HALFTIME SURGE DETECTED</strong> — ${Math.round(v.cap*v.occ/100*0.12).toLocaleString()} concurrent requests projected.<br>
+        Naive routing would send all to Block C. StadiumIQ distributes load:
+      </div>
+      ${buildRoutingRows()}
+      <div class="algo-note">
+        Each attendee receives a slightly different "nearest" recommendation based on collective load state. Block C avg wait drops from 11.2 min → 2.8 min. Individual walk time increases by avg 45 sec.
+      </div>
+    </div>`;
+  } else if(type === 'tokens'){
+    content = `<div class="modal-box">
+      <div class="modal-title">Gate Token Allocation <span class="close-btn" onclick="closeModal()">×</span></div>
+      <div style="font-size:11px;color:rgba(100,140,200,0.6);margin-bottom:14px;line-height:1.6">
+        Multi-constraint assignment: gate capacity + seat proximity + parking zone + arrival time buffer.
+      </div>
+      <div class="gate-grid">${buildGateCards()}</div>
+      <div class="algo-note">
+        Soft enforcement only — arriving outside slot → standard queue, no rejection. Dynamic reallocation fires if a gate is under 60% load 10 min before assigned window. IPL late-arrival buffer: +18 min default.
+      </div>
+    </div>`;
+  } else if(type === 'food'){
+    content = `<div class="modal-box">
+      <div class="modal-title">Food Court Live Load <span class="close-btn" onclick="closeModal()">×</span></div>
+      ${buildFoodRows()}
+      <div class="algo-note">
+        400+ hunger taps from Stand D at over 65 signals vendors to pre-position stock. Demand prediction runs 12 min ahead of match events.
+      </div>
+    </div>`;
+  }
+  overlay.innerHTML = content;
+}
+
+function buildRoutingRows(){
+  const blocks = [
+    {name:'Block B (North)',alloc:22,naive:0,wait:3.1,dist:220},
+    {name:'Block C (Centre)',alloc:31,naive:100,wait:2.8,dist:80},
+    {name:'Block D (East)',alloc:28,naive:0,wait:2.4,dist:180},
+    {name:'Block F (West)',alloc:19,naive:0,wait:3.6,dist:260},
+  ];
+  return blocks.map(b => {
+    const fillCol = b.alloc > 30 ? '#ff6b35' : b.alloc > 25 ? '#ffa500' : '#4db8ff';
+    return `<div class="route-row">
+      <div>
+        <div class="route-name">${b.name}</div>
+        <div class="route-load">Avg wait: ${b.wait} min · Walk: ${b.dist}m</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;col

@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+websockets
+google-genai
+google-generativeai
+pydantic
